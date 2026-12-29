@@ -75,7 +75,7 @@ export function VehicleForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200">
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {error}
         </div>
       )}
@@ -89,10 +89,10 @@ export function VehicleForm({
               key={t}
               type="button"
               onClick={() => setForm((p) => ({ ...p, vehicleType: t }))}
-              className={`flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-semibold transition ${
+              className={`min-h-[46px] flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-semibold transition ${
                 active
-                  ? "shinzo-gradient border-[#E000F5] text-white"
-                  : "bg-white/5 border-white/15 text-purple-200 hover:bg-white/10"
+                  ? "shinzo-gradient border-[#1D3247] text-white"
+                  : "bg-white border-slate-200 text-[#475569] hover:border-slate-200"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -104,32 +104,42 @@ export function VehicleForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-purple-200 mb-1">Brand *</label>
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+            Brand *
+          </label>
           <input
             required
             type="text"
             value={form.brand}
             onChange={(e) => setForm((p) => ({ ...p, brand: e.target.value }))}
-            placeholder={form.vehicleType === "car" ? "Hyundai / Honda" : "Royal Enfield / Yamaha"}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#E000F5]"
+            placeholder={
+              form.vehicleType === "car"
+                ? "Hyundai / Honda"
+                : "Royal Enfield / Yamaha"
+            }
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
         <div>
-          <label className="block text-xs text-purple-200 mb-1">Model *</label>
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+            Model *
+          </label>
           <input
             required
             type="text"
             value={form.model}
             onChange={(e) => setForm((p) => ({ ...p, model: e.target.value }))}
-            placeholder={form.vehicleType === "car" ? "Creta / City" : "Classic 350 / R15"}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#E000F5]"
+            placeholder={
+              form.vehicleType === "car" ? "Creta / City" : "Classic 350 / R15"
+            }
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-purple-200 mb-1">
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
             Registration Number *
           </label>
           <input
@@ -143,35 +153,37 @@ export function VehicleForm({
               }))
             }
             placeholder="KA01AB1234"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm font-mono uppercase text-white focus:outline-none focus:border-[#E000F5]"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm font-mono uppercase text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
         <div>
-          <label className="block text-xs text-purple-200 mb-1">Colour *</label>
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+            Colour *
+          </label>
           <input
             required
             type="text"
             value={form.color}
             onChange={(e) => setForm((p) => ({ ...p, color: e.target.value }))}
             placeholder="Midnight Black"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#E000F5]"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs text-purple-200 mb-1">
+        <label className="block text-xs font-semibold text-[#1D3247] mb-1">
           Vehicle Photo (Optional)
         </label>
-        <label className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/5 border border-dashed border-white/20 text-xs text-purple-200 cursor-pointer hover:border-[#E000F5]">
+        <label className="flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-dashed border-slate-300 text-xs text-[#475569] cursor-pointer hover:border-[#1D3247]">
           <span className="inline-flex items-center gap-2">
             {uploading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#1D3247]" />
             ) : (
-              <Upload className="w-4 h-4 text-[#E000F5]" />
+              <Upload className="w-4 h-4 text-[#1D3247]" />
             )}
             {form.imageUrl
-              ? "Image uploaded — click to replace"
+              ? "Image uploaded — tap to replace"
               : uploading
               ? "Uploading..."
               : "Upload JPG/PNG/WEBP (max 3MB)"}
@@ -190,7 +202,7 @@ export function VehicleForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2.5 rounded-full border border-white/15 text-xs font-semibold text-purple-100 hover:bg-white/5"
+            className="px-4 py-2.5 min-h-[42px] rounded-full border border-slate-200 text-xs font-semibold text-[#475569] hover:bg-slate-50"
           >
             Cancel
           </button>
@@ -198,7 +210,7 @@ export function VehicleForm({
         <button
           type="submit"
           disabled={saving || uploading}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full shinzo-gradient text-xs sm:text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-full shinzo-gradient text-xs sm:text-sm font-semibold text-white disabled:opacity-60"
         >
           {saving && <Loader2 className="w-4 h-4 animate-spin" />}
           Save Vehicle

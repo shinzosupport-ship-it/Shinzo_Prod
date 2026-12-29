@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: "How do I request a service?",
-    a: "Click 'Book Your First Cleaning', sign in or create an account, select your plan, choose your saved vehicle and address, pick a preferred date and time slot, and submit. You receive a unique booking ID immediately.",
+    a: "Tap 'Book Your First Cleaning', sign in with Google or email, select your plan, choose your saved vehicle and address, pick a preferred date and time slot, and submit. You receive a unique booking ID immediately.",
   },
   {
     q: "How can I cancel my subscription?",
@@ -50,14 +50,14 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="py-24 sm:py-32 bg-[#FAF7FF] text-[#10051D]"
+      className="py-16 sm:py-24 bg-[#F8FBFF] text-[#0F1F33] border-t border-slate-200/80"
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <RevealBlock className="text-center mb-12">
-          <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#7200E8] font-semibold">
+        <RevealBlock className="text-center mb-10 sm:mb-12">
+          <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#E0F2FE] border border-[#BAE6FD] text-xs font-semibold uppercase tracking-[0.18em] text-[#0369A1]">
             FAQ
           </span>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#10051D] mt-3">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F1F33] mt-3">
             Frequently Asked Questions
           </h2>
         </RevealBlock>
@@ -68,16 +68,16 @@ export function FaqSection() {
             return (
               <div
                 key={item.q}
-                className="rounded-2xl bg-white border border-[#7200E8]/15 overflow-hidden shadow-sm"
+                className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-xs"
               >
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
                   aria-expanded={isOpen}
-                  className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left font-display font-semibold text-base sm:text-lg text-[#10051D] hover:bg-purple-50/50 transition"
+                  className="w-full px-5 sm:px-6 py-4 sm:py-5 min-h-[56px] flex items-center justify-between gap-4 text-left font-display font-bold text-sm sm:text-base text-[#0F1F33] hover:bg-[#F5FAFF] transition"
                 >
                   <span>{item.q}</span>
-                  <span className="w-8 h-8 rounded-full bg-[#7200E8]/10 text-[#7200E8] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-[#E0F2FE] border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0">
                     {isOpen ? (
                       <Minus className="w-4 h-4" />
                     ) : (
@@ -91,10 +91,10 @@ export function FaqSection() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.24 }}
+                      transition={{ duration: 0.22 }}
                       className="overflow-hidden"
                     >
-                      <div className="px-6 pb-5 text-sm sm:text-base text-[#30005F]/80 leading-relaxed border-t border-purple-100 pt-3">
+                      <div className="px-5 sm:px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3 bg-white">
                         {item.a}
                       </div>
                     </motion.div>

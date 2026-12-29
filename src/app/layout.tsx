@@ -25,9 +25,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#10051D",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -82,7 +83,7 @@ export default function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#10051D] text-white selection:bg-[#7200E8] selection:text-white flex flex-col">
+      <body className="min-h-full bg-white text-[#0F1C2A] selection:bg-[#1D3247] selection:text-white flex flex-col">
         {children}
       </body>
     </html>

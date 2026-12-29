@@ -1,213 +1,139 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
 import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
-import { ArrowRight, Sparkles, ShieldCheck, CalendarClock } from "lucide-react";
-import { ShinzoIconMark } from "@/components/brand/ShinzoLogo";
+  MapPin,
+  CheckCircle2,
+  ArrowRight,
+  PlayCircle,
+  Calendar,
+} from "lucide-react";
 
-export function HeroSection({ cities }: { cities: string[] }) {
-  const heroRef = useRef<HTMLElement>(null);
+const HERO_POINTS = [
+  "Daily care for a lasting shine",
+  "Subscription plans with 12 visits/month",
+  "For Cars & Bikes, at your convenience",
+];
+
+export function HeroSection() {
   const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-
-  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "22%"]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.2]);
 
   return (
     <section
-      ref={heroRef}
-      className="relative min-h-screen flex items-center pt-28 pb-20 overflow-hidden bg-[#10051D]"
+      id="home"
+      className="relative bg-[#091627] text-white overflow-hidden"
     >
-      {/* Parallax automotive backdrop */}
-      <motion.div
-        style={reduced ? undefined : { y: bgY }}
-        className="absolute inset-0 pointer-events-none"
-      >
+      {/* Mobile / Small-Tablet Dedicated Clear Photo Band (prevents cropping the specialist or white SUV) */}
+      <div className="md:hidden relative w-full aspect-[16/10] bg-[#0B192C] overflow-hidden">
         <Image
-          src="/images/cta-car.jpg"
-          alt="Luxury dark sports car under dramatic studio beams"
+          src="/images/hero-shinzo-suv.jpg"
+          alt="SHINZO specialist wiping a white SUV with a blue microfiber cloth at a residential doorstep"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-50 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#10051D]/85 via-[#10051D]/45 to-[#10051D]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#10051D] via-[#30005F]/40 to-transparent" />
-      </motion.div>
-
-      {/* Ambient purple/magenta studio glows & light streaks */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-[520px] h-[520px] rounded-full bg-[#7200E8]/28 blur-[130px]" />
-        <div className="absolute bottom-0 right-0 w-[460px] h-[460px] rounded-full bg-[#E000F5]/20 blur-[140px]" />
-        <div
-          className="light-streak absolute top-[24%] left-0 w-[520px] h-[2px] bg-gradient-to-r from-transparent via-[#E000F5] to-transparent blur-[1px]"
-          style={{ animationDelay: "0s" }}
+          className="object-cover object-[74%_24%]"
         />
         <div
-          className="light-streak absolute top-[58%] left-0 w-[420px] h-[1.5px] bg-gradient-to-r from-transparent via-[#7200E8] to-transparent blur-[1px]"
-          style={{ animationDelay: "3.5s" }}
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#091627] via-[#091627]/15 to-transparent"
         />
       </div>
 
-      <motion.div
-        style={reduced ? undefined : { opacity: contentOpacity }}
-        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-8 space-y-7">
-            <motion.div
-              initial={reduced ? undefined : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 px-4 py-2 rounded-full shinzo-glass"
-            >
-              <ShinzoIconMark size={24} />
-              <span className="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-purple-100">
-                SHINZO · Doorstep Auto Cleaning
-              </span>
-            </motion.div>
+      {/* Desktop & Landscape Tablet Full-Bleed Background Photograph */}
+      <div className="hidden md:block absolute inset-0">
+        <Image
+          src="/images/hero-shinzo-suv.jpg"
+          alt="SHINZO specialist cleaning a white SUV with a blue microfiber cloth in a modern gated community"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[76%_28%] lg:object-[82%_26%]"
+        />
+        {/* Crisp Left-to-Right Dark Navy Gradient Scrim for Guaranteed Contrast */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#071220] via-[#0B1B30]/92 md:w-[82%] lg:w-[68%] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#071220]/75 via-transparent to-[#071220]/30"
+        />
+      </div>
 
-            <motion.h1
-              initial={reduced ? undefined : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.08 }}
-              className="font-display text-4xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight leading-[1.05]"
-            >
-              Your Vehicle.{" "}
-              <span className="shinzo-text-gradient">Our Care.</span>
-              <br />
-              Right at Your Doorstep.
-            </motion.h1>
+      {/* Subtle atmospheric sky-blue glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 -left-24 w-[420px] h-[420px] rounded-full bg-[#38BDF8]/12 blur-[120px]"
+      />
 
-            <motion.p
-              initial={reduced ? undefined : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.16 }}
-              className="text-lg sm:text-xl text-purple-100/80 max-w-2xl leading-relaxed"
-            >
-              Premium doorstep car and bike cleaning services designed around
-              your schedule. Waterless, paint-safe maintenance in your own
-              parking bay — <span className="text-white font-medium">Shine Wherever You Go.</span>
-            </motion.p>
-
-            <motion.div
-              initial={reduced ? undefined : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.24 }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2"
-            >
-              <Link
-                href="/#plans"
-                className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full shinzo-gradient shinzo-glow font-semibold text-white text-base hover:brightness-110 transition active:scale-[0.98]"
-              >
-                Explore Plans
-                <ArrowRight className="w-5 h-5" />
-              </Link>
-              <Link
-                href="/book"
-                className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 backdrop-blur-md font-semibold text-white text-base transition"
-              >
-                Book Your First Cleaning
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={reduced ? undefined : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.36 }}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 max-w-2xl"
-            >
-              {[
-                {
-                  icon: Sparkles,
-                  title: "Waterless Shine",
-                  sub: "Paint-safe eco formula",
-                },
-                {
-                  icon: CalendarClock,
-                  title: "3x Weekly Visits",
-                  sub: "12 cleanings every month",
-                },
-                {
-                  icon: ShieldCheck,
-                  title: "Active Communities",
-                  sub: cities.join(" · "),
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10"
-                >
-                  <item.icon className="w-5 h-5 text-[#E000F5] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-sm font-semibold text-white">
-                      {item.title}
-                    </div>
-                    <div className="text-xs text-purple-200/70">{item.sub}</div>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
+      {/* Hero Foreground Content */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-14 sm:pt-8 sm:pb-20 md:py-20 lg:py-24 xl:py-28">
+        <motion.div
+          initial={reduced ? undefined : { y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-xl lg:max-w-[590px] space-y-4 sm:space-y-5"
+        >
+          {/* Location Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/12 border border-[#38BDF8]/40 backdrop-blur-md text-xs sm:text-sm font-semibold tracking-wide text-sky-100">
+            <MapPin className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+            <span>Hyderabad</span>
           </div>
 
-          {/* Floating SHINZO Brand Showcase Card on large screens */}
-          <motion.div
-            initial={reduced ? undefined : { opacity: 0, scale: 0.94 }}
-            animate={
-              reduced
-                ? { opacity: 1 }
-                : {
-                    opacity: 1,
-                    scale: 1,
-                    y: [0, -10, 0],
-                  }
-            }
-            transition={{
-              opacity: { duration: 0.8, delay: 0.25 },
-              scale: { duration: 0.8, delay: 0.25 },
-              y: { repeat: Infinity, duration: 5.5, ease: "easeInOut" },
-            }}
-            className="hidden lg:block lg:col-span-4"
-          >
-            <div className="p-7 rounded-3xl shinzo-glass shinzo-glow space-y-6">
-              <div className="flex items-center justify-between">
-                <ShinzoIconMark size={54} />
-                <span className="px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider bg-[#7200E8]/35 border border-[#E000F5]/40 text-purple-100">
-                  Doorstep Care
-                </span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs uppercase tracking-[0.22em] text-purple-200/70">
-                  Signature Promise
-                </p>
-                <h2 className="font-display text-2xl font-bold text-white">
-                  Shine Wherever You Go.
-                </h2>
-                <p className="text-sm text-purple-100/75 leading-relaxed">
-                  Wake up to a spotless car or bike without stepping out or
-                  wasting water. Consistent care, 12 times a month.
-                </p>
-              </div>
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-purple-200/80">
-                <span>Plans starting at</span>
-                <span className="font-display text-lg font-bold text-white">
-                  ₹299<span className="text-xs font-normal text-purple-200/60">/mo</span>
-                </span>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </motion.div>
+          {/* Main Heading */}
+          <h1 className="font-display font-bold tracking-tight leading-[1.08] text-white text-[clamp(2rem,4.4vw,3.85rem)]">
+            Doorstep Vehicle
+            <br />
+            Cleaning{" "}
+            <span className="text-[#38BDF8] drop-shadow-[0_2px_16px_rgba(56,189,248,0.28)]">
+              Service
+            </span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="text-sm sm:text-base lg:text-lg text-slate-200 font-medium tracking-wide leading-relaxed">
+            Regular cleaning <span className="text-[#38BDF8] mx-1">|</span>{" "}
+            Hassle-free <span className="text-[#38BDF8] mx-1">|</span> Always at
+            your doorstep
+          </p>
+
+          {/* Benefit Checklist */}
+          <ul className="space-y-2.5 pt-1">
+            {HERO_POINTS.map((point) => (
+              <li
+                key={point}
+                className="flex items-center gap-3 text-sm sm:text-base text-slate-100"
+              >
+                <CheckCircle2 className="w-5 h-5 text-[#38BDF8] shrink-0" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5 pt-2">
+            <Link
+              href="/book"
+              className="group inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 sm:py-4 min-h-[50px] rounded-xl sm:rounded-full bg-[#0EA5E9] hover:bg-[#38BDF8] text-white font-bold text-sm sm:text-base shadow-[0_12px_28px_-6px_rgba(14,165,233,0.5)] transition hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>Book Your Plan</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 shrink-0" />
+            </Link>
+
+            <Link
+              href="/#how-it-works"
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 sm:py-4 min-h-[50px] rounded-xl sm:rounded-full bg-white/12 hover:bg-white/20 border border-white/30 backdrop-blur-md text-white font-semibold text-sm sm:text-base transition hover:-translate-y-0.5"
+            >
+              <PlayCircle className="w-5 h-5 text-[#38BDF8] shrink-0" />
+              <span>Watch How It Works</span>
+            </Link>
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
 }

@@ -145,9 +145,27 @@ export function getSqliteDb(): Database.Database {
       full_name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       phone TEXT NOT NULL,
+      father_name TEXT,
+      aadhar_number TEXT,
+      address TEXT,
       service_area TEXT NOT NULL,
       vehicle_specialty TEXT NOT NULL DEFAULT 'both' CHECK (vehicle_specialty IN ('car', 'bike', 'both')),
       is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS staff_complaints (
+      id TEXT PRIMARY KEY,
+      staff_id TEXT NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+      customer_id TEXT REFERENCES profiles(id) ON DELETE SET NULL,
+      service_request_id TEXT REFERENCES service_requests(id) ON DELETE SET NULL,
+      subject TEXT NOT NULL,
+      description TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'medium' CHECK (severity IN ('low', 'medium', 'high')),
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'investigating', 'resolved')),
+      resolution_notes TEXT,
+      reported_by TEXT REFERENCES profiles(id) ON DELETE SET NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -265,7 +283,22 @@ export function getSqliteDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_req_status ON service_requests(status);
     CREATE INDEX IF NOT EXISTS idx_assign_staff ON service_assignments(staff_id);
     CREATE INDEX IF NOT EXISTS idx_assign_req ON service_assignments(service_request_id);
+    CREATE INDEX IF NOT EXISTS idx_complaints_staff ON staff_complaints(staff_id);
   `);
+
+  // Non-destructive column migrations for existing local databases
+  const staffCols = (
+    db.prepare("PRAGMA table_info(staff)").all() as Array<{ name: string }>
+  ).map((c) => c.name);
+  if (!staffCols.includes("father_name")) {
+    db.exec("ALTER TABLE staff ADD COLUMN father_name TEXT;");
+  }
+  if (!staffCols.includes("aadhar_number")) {
+    db.exec("ALTER TABLE staff ADD COLUMN aadhar_number TEXT;");
+  }
+  if (!staffCols.includes("address")) {
+    db.exec("ALTER TABLE staff ADD COLUMN address TEXT;");
+  }
 
   seedInitialDefaults(db);
   dbInstance = db;
@@ -430,7 +463,7 @@ function seedInitialDefaults(db: Database.Database) {
         phone: PUBLIC_CONFIG.contactPhone,
         phone_display: PUBLIC_CONFIG.contactPhoneDisplay,
         whatsapp: PUBLIC_CONFIG.whatsappNumber,
-        email: "care@shinzo.in",
+        email: "shinzo.support@gmail.com",
         instagram: "https://instagram.com",
         x: "https://x.com",
         linkedin: "https://linkedin.com",

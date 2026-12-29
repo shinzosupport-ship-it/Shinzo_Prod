@@ -15,37 +15,36 @@ export function AuthShell({
   badge?: string;
 }) {
   return (
-    <div className="min-h-screen bg-[#10051D] text-white flex flex-col justify-between relative overflow-hidden">
-      <div className="absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full bg-[#7200E8]/25 blur-[140px] pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#E000F5]/18 blur-[140px] pointer-events-none" />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F1C2A] flex flex-col justify-between">
+      <header className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <ShinzoLogo size="sm" showSubtitle />
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F2F5F9] border border-slate-200 text-xs sm:text-sm font-semibold text-[#1D3247] hover:border-[#1D3247]/40 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Home
+          </Link>
+        </div>
+      </header>
 
-      <div className="relative z-10 p-5 sm:p-8 flex items-center justify-between max-w-6xl mx-auto w-full">
-        <ShinzoLogo size="sm" showSubtitle />
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-purple-200/80 hover:text-white transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Website
-        </Link>
-      </div>
-
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-3xl shinzo-glass p-7 sm:p-9 shadow-2xl space-y-6">
-          <div className="space-y-2">
-            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-widest bg-[#7200E8]/35 border border-[#E000F5]/40 text-purple-100">
+      <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
+        <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-[0_18px_45px_-20px_rgba(16,5,29,0.12)] p-6 sm:p-8 space-y-5">
+          <div className="space-y-1.5">
+            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-widest bg-[#F2F5F9] border border-slate-200 text-[#1D3247] font-semibold">
               {badge}
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F1C2A]">
               {title}
             </h1>
-            <p className="text-sm text-purple-100/75">{subtitle}</p>
+            <p className="text-sm text-[#64748B]">{subtitle}</p>
           </div>
           {children}
         </div>
       </main>
 
-      <footer className="relative z-10 py-5 text-center text-xs text-purple-200/50">
+      <footer className="py-4 text-center text-xs text-slate-500">
         SHINZO Doorstep Auto Cleaning · Shine Wherever You Go.
       </footer>
     </div>

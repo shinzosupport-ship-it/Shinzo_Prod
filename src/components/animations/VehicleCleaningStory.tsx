@@ -71,28 +71,43 @@ export function VehicleCleaningStory() {
     }
 
     gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add("(min-width: 768px)", () => {
       ScrollTrigger.create({
         trigger: triggerRef.current,
         start: "top top",
-        end: "+=2200",
-        scrub: 0.8,
+        end: "+=1700",
+        scrub: 0.7,
         pin: true,
         anticipatePin: 1,
         onUpdate: (self) => {
           setProgress(self.progress);
         },
       });
-    }, sectionRef);
+    });
 
-    return () => ctx.revert();
+    mm.add("(max-width: 767px)", () => {
+      // Smooth non-pinned scrub for native-feeling Android WebView / mobile scrolling
+      ScrollTrigger.create({
+        trigger: triggerRef.current,
+        start: "top 80%",
+        end: "bottom 25%",
+        scrub: 0.5,
+        pin: false,
+        onUpdate: (self) => {
+          setProgress(self.progress);
+        },
+      });
+    });
+
+    return () => mm.revert();
   }, [prefersReduced]);
 
   const p = prefersReduced && progress === 0 ? 0.92 : progress;
 
-  // Derive continuous visual parameters from scroll progress [0..1]
-  const carEntry = Math.min(1, p / 0.14); // 0 -> 1
-  const carTranslateX = (1 - carEntry) * -90;
+  const carEntry = Math.min(1, p / 0.14);
+  const carTranslateX = (1 - carEntry) * -75;
 
   const dropletOpacity =
     p < 0.12
@@ -103,7 +118,6 @@ export function VehicleCleaningStory() {
       ? Math.max(0, 1 - (p - 0.85) / 0.15)
       : 1;
 
-  // Wipe sweep travels from -5% to 108% between progress 0.42 and 0.84
   const wipeNorm = Math.max(0, Math.min(1, (p - 0.42) / 0.42));
   const wipePercent = wipeNorm * 108;
   const clipLeft = Math.min(100, Math.max(0, wipePercent));
@@ -120,47 +134,44 @@ export function VehicleCleaningStory() {
     <section
       id="transformation"
       ref={sectionRef}
-      className="relative bg-[#10051D] text-white border-y border-white/10"
+      className="relative bg-white text-[#0F1C2A]"
     >
       <div
         ref={triggerRef}
-        className="min-h-screen flex flex-col justify-center py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+        className="md:min-h-screen flex flex-col justify-center py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
       >
-        {/* Top narrative header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 sm:mb-7">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.25em] text-[#E000F5] mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.22em] text-[#1D3247] font-semibold mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               Scroll-Driven Cleaning Story
             </div>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#0F1C2A]">
               From Road Dust to Mirror Finish
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-purple-200">
+          <div className="flex items-center gap-2.5">
+            <span className="px-3 py-1.5 rounded-full bg-[#F2F5F9] border border-slate-200 text-xs font-mono font-semibold text-[#1D3247]">
               {activeStage.label}
             </span>
-            <span className="text-xs font-mono text-purple-300/70">
+            <span className="text-xs font-mono text-[#64748B]">
               {Math.round(p * 100)}%
             </span>
           </div>
         </div>
 
-        {/* Main Studio Transformation Stage */}
-        <div className="relative w-full aspect-[16/9] max-h-[520px] rounded-3xl overflow-hidden border border-white/15 bg-[#090212] shadow-[0_24px_80px_rgba(114,0,232,0.28)]">
-          {/* Subtle studio floor & purple rim glow */}
+        {/* Studio Transformation Frame */}
+        <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[460px] rounded-3xl overflow-hidden border border-slate-200 bg-[#0E1A26] shadow-[0_24px_60px_-20px_rgba(29,50,71,0.22)]">
           <div
             className="absolute inset-0 pointer-events-none transition-opacity duration-300"
             style={{
-              background: `radial-gradient(ellipse at 50% 62%, rgba(114,0,232,${
+              background: `radial-gradient(ellipse at 50% 62%, rgba(29,50,71,${
                 0.15 + sparkleIntensity * 0.28
               }) 0%, rgba(16,5,29,0.95) 75%)`,
             }}
           />
 
-          {/* Vehicle container with entry glide */}
           <div
             className="relative w-full h-full"
             style={{
@@ -168,7 +179,6 @@ export function VehicleCleaningStory() {
               transition: prefersReduced ? "transform 0.3s ease" : undefined,
             }}
           >
-            {/* CLEAN CAR BASE LAYER (revealed as wipe progresses) */}
             <div className="absolute inset-0">
               <Image
                 src="/images/car-side-clean.jpg"
@@ -182,18 +192,16 @@ export function VehicleCleaningStory() {
                   })`,
                 }}
               />
-              {/* Subtle purple gloss sheen on clean side */}
               <div
                 className="absolute inset-0 mix-blend-screen pointer-events-none"
                 style={{
                   background:
-                    "linear-gradient(115deg, rgba(114,0,232,0.16) 0%, rgba(224,0,245,0.12) 48%, transparent 75%)",
+                    "linear-gradient(115deg, rgba(29,50,71,0.16) 0%, rgba(59,103,150,0.12) 48%, transparent 75%)",
                   opacity: 0.4 + sparkleIntensity * 0.6,
                 }}
               />
             </div>
 
-            {/* DIRTY CAR OVERLAY LAYER (clipped away from left as cloth wipes across) */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -210,7 +218,6 @@ export function VehicleCleaningStory() {
                   filter: "sepia(0.45) brightness(0.66) saturate(0.75) contrast(0.92)",
                 }}
               />
-              {/* Layered road dust & grime texture */}
               <div
                 className="absolute inset-0"
                 style={{
@@ -219,51 +226,10 @@ export function VehicleCleaningStory() {
                 }}
               />
 
-              {/* Dust particles */}
-              <svg
-                className="absolute inset-0 w-full h-full opacity-75"
-                viewBox="0 0 1000 560"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {[
-                  [220, 340, 2.5],
-                  [275, 365, 3],
-                  [340, 310, 2],
-                  [410, 375, 3.2],
-                  [480, 330, 2.2],
-                  [530, 368, 2.8],
-                  [610, 345, 2.4],
-                  [680, 372, 3.1],
-                  [745, 332, 2.3],
-                  [790, 360, 2.7],
-                  [310, 275, 1.8],
-                  [565, 265, 2],
-                  [640, 285, 1.9],
-                ].map(([cx, cy, r], i) => (
-                  <circle
-                    key={i}
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    fill="#D4B483"
-                    opacity={0.7}
-                  />
-                ))}
-              </svg>
-
-              {/* Waterless eco-mist & droplets layer */}
               <div
                 className="absolute inset-0 transition-opacity duration-200"
                 style={{ opacity: dropletOpacity }}
               >
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      "radial-gradient(ellipse at 50% 52%, rgba(224,0,245,0.16) 0%, rgba(114,0,232,0.12) 45%, transparent 72%)",
-                  }}
-                />
                 <svg
                   className="absolute inset-0 w-full h-full"
                   viewBox="0 0 1000 560"
@@ -281,31 +247,21 @@ export function VehicleCleaningStory() {
                     [635, 315, 4.8],
                     [705, 285, 3.8],
                     [760, 325, 4.5],
-                    [445, 345, 3.5],
-                    [555, 340, 4.2],
                   ].map(([cx, cy, r], i) => (
-                    <g key={i}>
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r}
-                        fill="rgba(233, 213, 255, 0.55)"
-                        stroke="rgba(255,255,255,0.8)"
-                        strokeWidth="1"
-                      />
-                      <circle
-                        cx={cx - r * 0.3}
-                        cy={cy - r * 0.3}
-                        r={r * 0.28}
-                        fill="#FFFFFF"
-                      />
-                    </g>
+                    <circle
+                      key={i}
+                      cx={cx}
+                      cy={cy}
+                      r={r}
+                      fill="rgba(219, 234, 254, 0.65)"
+                      stroke="rgba(255,255,255,0.85)"
+                      strokeWidth="1"
+                    />
                   ))}
                 </svg>
               </div>
             </div>
 
-            {/* SHINZO ACTIVE SCAN / WIPE BEAM + MICROFIBER CLOTH */}
             {clothActive && (
               <div
                 className="absolute top-0 bottom-0 z-20 pointer-events-none"
@@ -314,19 +270,17 @@ export function VehicleCleaningStory() {
                   transform: "translateX(-50%)",
                 }}
               >
-                {/* Vertical laser polish line */}
-                <div className="w-[3px] h-full bg-gradient-to-b from-transparent via-[#E000F5] to-transparent shadow-[0_0_24px_#E000F5]" />
-                {/* Plush purple microfiber cloth illustration */}
+                <div className="w-[3px] h-full bg-gradient-to-b from-transparent via-[#2C4A68] to-transparent shadow-[0_0_24px_#2C4A68]" />
                 <div
                   className="absolute top-1/2 left-1/2 -translate-x-1/2"
                   style={{
                     transform: `translate(-50%, calc(-50% + ${clothBobY}px))`,
                   }}
                 >
-                  <div className="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl shinzo-gradient shinzo-glow border border-white/40 flex flex-col items-center justify-center p-2 rotate-[-8deg] shadow-2xl">
+                  <div className="w-16 h-20 sm:w-24 sm:h-28 rounded-2xl shinzo-gradient shinzo-glow border border-white/40 flex flex-col items-center justify-center p-2 rotate-[-8deg] shadow-2xl">
                     <div className="w-full h-full rounded-xl border border-dashed border-white/35 flex flex-col items-center justify-center gap-1 bg-white/10">
-                      <Wind className="w-6 h-6 text-white" />
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-white/95 text-center">
+                      <Wind className="w-5 h-5 text-white" />
+                      <span className="text-[8px] font-mono uppercase tracking-widest text-white/95">
                         Microfiber
                       </span>
                     </div>
@@ -335,7 +289,6 @@ export function VehicleCleaningStory() {
               </div>
             )}
 
-            {/* FINAL SPARKLING POLISH HIGHLIGHTS */}
             {sparkleIntensity > 0.05 && (
               <svg
                 className="absolute inset-0 w-full h-full pointer-events-none z-30"
@@ -361,42 +314,46 @@ export function VehicleCleaningStory() {
                       d={`M0 ${-s} Q0 0 ${s} 0 Q0 0 0 ${s} Q0 0 ${-s} 0 Q0 0 0 ${-s}Z`}
                       fill="#FFFFFF"
                     />
-                    <circle cx="0" cy="0" r={s * 0.22} fill="#E000F5" />
+                    <circle cx="0" cy="0" r={s * 0.22} fill="#2C4A68" />
                   </g>
                 ))}
               </svg>
             )}
           </div>
 
-          {/* Stage overlays inside viewport */}
-          <div className="absolute bottom-4 left-4 right-4 z-30 flex flex-wrap items-center justify-between gap-3">
-            <div className="px-4 py-2.5 rounded-2xl shinzo-glass max-w-md">
-              <div className="text-xs font-semibold text-[#E000F5] uppercase tracking-wider">
+          {sparkleIntensity > 0.6 && (
+            <div className="absolute top-3 right-3 sm:top-5 sm:right-5 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full shinzo-gradient text-white text-[11px] font-semibold uppercase tracking-wider shadow-lg">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Mirror Finish
+            </div>
+          )}
+        </div>
+
+        {/* Clean White Stage Caption + Interactive Tap Controls */}
+        <div className="mt-4 sm:mt-5 space-y-3">
+          <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#1D3247]">
                 {activeStage.title}
-              </div>
-              <p className="text-xs sm:text-sm text-purple-100/85 mt-0.5">
+              </span>
+              <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
                 {activeStage.desc}
               </p>
             </div>
-
-            {sparkleIntensity > 0.6 && (
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full shinzo-gradient shinzo-glow text-xs font-semibold tracking-wider uppercase">
-                <ShieldCheck className="w-4 h-4" />
-                SHINZO Mirror Finish
-              </div>
-            )}
+            <span className="text-[11px] text-[#64748B] flex items-center gap-1.5 shrink-0">
+              <Droplets className="w-3.5 h-3.5 text-[#1D3247]" />
+              Scroll or tap a stage
+            </span>
           </div>
-        </div>
 
-        {/* Interactive phase scrub bar (also useful for keyboard / mobile / reduced motion) */}
-        <div className="mt-6 space-y-3">
-          <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full shinzo-gradient transition-all duration-100"
               style={{ width: `${Math.max(4, p * 100)}%` }}
             />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+
+          <div className="flex sm:grid sm:grid-cols-7 gap-2 overflow-x-auto pb-1">
             {STAGES.map((stage) => {
               const isActive = stage.id === activeStage.id;
               return (
@@ -408,13 +365,13 @@ export function VehicleCleaningStory() {
                       Math.min(0.98, (stage.range[0] + stage.range[1]) / 2)
                     )
                   }
-                  className={`text-left px-3 py-2 rounded-xl border text-xs transition ${
+                  className={`text-left px-3 py-2.5 rounded-xl border text-xs whitespace-nowrap sm:whitespace-normal transition min-w-[104px] sm:min-w-0 ${
                     isActive
-                      ? "border-[#E000F5] bg-[#7200E8]/30 text-white font-semibold"
-                      : "border-white/10 bg-white/[0.03] text-purple-200/70 hover:bg-white/[0.07]"
+                      ? "border-[#1D3247] bg-[#F2F5F9] text-[#0F1C2A] font-semibold shadow-sm"
+                      : "border-slate-200 bg-white text-[#64748B] hover:border-slate-200"
                   }`}
                 >
-                  <div className="font-mono text-[10px] opacity-80">
+                  <div className="font-mono text-[10px] text-[#1D3247]">
                     0{stage.id}
                   </div>
                   <div className="truncate">{stage.label.split("· ")[1]}</div>
@@ -422,10 +379,6 @@ export function VehicleCleaningStory() {
               );
             })}
           </div>
-          <p className="text-xs text-purple-200/55 flex items-center gap-2">
-            <Droplets className="w-3.5 h-3.5 text-[#E000F5]" />
-            Keep scrolling to drive the transformation, or tap any stage above to inspect each cleaning step.
-          </p>
         </div>
       </div>
     </section>

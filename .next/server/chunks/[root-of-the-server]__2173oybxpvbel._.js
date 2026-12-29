@@ -1,0 +1,3 @@
+module.exports=[13452,a=>{"use strict";var b=a.i(24389);a.s(["f",0,function(){let a=process.env.NEXT_PUBLIC_SUPABASE_URL,c=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!a||!c)throw Error("SUPABASE_SERVICE_ROLE_KEY is required for privileged admin operations.");return(0,b.f)(a,c,{auth:{autoRefreshToken:!1,persistSession:!1}})}])},85148,(a,b,c)=>{b.exports=a.x("better-sqlite3-90e2652d1716b047",()=>require("better-sqlite3-90e2652d1716b047"))},22734,(a,b,c)=>{b.exports=a.x("fs",()=>require("fs"))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__2173oybxpvbel._.js.map

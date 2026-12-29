@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../src/lib/supabase/admin.ts"],"sourcesContent":["import { createClient } from \"@supabase/supabase-js\";\n\nexport function createSupabaseAdminClient() {\n  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;\n  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;\n  if (!url || !serviceRoleKey) {\n    throw new Error(\n      \"SUPABASE_SERVICE_ROLE_KEY is required for privileged admin operations.\"\n    );\n  }\n  return createClient(url, serviceRoleKey, {\n    auth: {\n      autoRefreshToken: false,\n      persistSession: false,\n    },\n  });\n}\n"],"names":["createSupabaseAdminClient","url","process","env","NEXT_PUBLIC_SUPABASE_URL","serviceRoleKey","SUPABASE_SERVICE_ROLE_KEY","Error","auth","autoRefreshToken","persistSession"],"mappings":"AAAA,IAAA,EAAA,EAAA,CAAA,CAAA,kBAEO,SAASA,EACd,IAAMC,EAAMC,QAAQC,GAAG,CAACC,wBAAwB,CAC1CC,EAAiBH,QAAQC,GAAG,CAACG,yBAAyB,CAC5D,GAAI,CAACL,GAAO,CAACI,EACX,MAAM,AAAIE,MACR,EAFyB,wEAK7B,MAAO,CAAA,EAAA,EAAA,CAAY,EAACN,EAAKI,EAAgB,CACvCG,KAAM,CACJC,kBAAkB,EAClBC,gBAAgB,CAClB,CACF,EACF"}},
+    {"offset": {"line": 0, "column": 326}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 333}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 439}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 446}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 494}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

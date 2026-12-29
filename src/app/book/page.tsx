@@ -1,5 +1,6 @@
 import React from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { BookingWizard } from "@/features/booking/BookingWizard";
 import { getSessionUser } from "@/lib/auth/session";
@@ -36,14 +37,14 @@ export default async function BookPage({
     : [[], []];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#10051D]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F1C2A]">
       <Navbar user={user} />
-      <main className="flex-1 pt-28 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto mb-10 text-center space-y-2">
-          <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#E000F5]">
+      <main className="flex-1 pt-8 sm:pt-12 pb-24 lg:pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto mb-6 sm:mb-8 text-center space-y-1.5">
+          <span className="text-xs font-mono uppercase tracking-[0.22em] text-[#1D3247] font-semibold">
             Doorstep Booking
           </span>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white">
+          <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#0F1C2A]">
             Schedule Your SHINZO Service
           </h1>
         </div>
@@ -60,6 +61,7 @@ export default async function BookPage({
         />
       </main>
       <Footer config={config} />
+      <MobileBottomNav user={user} />
     </div>
   );
 }

@@ -111,3 +111,25 @@ Then sign in at [http://localhost:3000/admin/login](http://localhost:3000/admin/
    AUTH_SECRET=replace-with-random-32-byte-hex
    ```
 5. Restart `npm run dev` (or build with `npm run build && npm start`). SHINZO will automatically use Supabase Auth, PostgreSQL with Row Level Security, and Supabase Storage.
+
+---
+
+## 4. Configuring Sign in with Google
+
+### Option A: Local / Direct Google OAuth 2.0 (SQLite mode)
+1. In Google Cloud Console (**APIs & Services → Credentials**), create an **OAuth 2.0 Client ID** (Web application).
+2. Add Authorized Redirect URI:
+   - `http://localhost:3000/api/auth/google/callback` (and your production domain equivalent).
+3. Add the keys to `.env.local`:
+   ```env
+   GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   ```
+
+### Option B: Supabase Auth Google Provider
+1. Enable **Google** under **Authentication → Providers** in your Supabase dashboard.
+2. Add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to Supabase Redirect URLs.
+
+### Option C: Android WebView / Native Google Sign-In Bridge
+Google blocks OAuth popups inside embedded Android `WebView`s (`disallowed_useragent`). Either launch `/api/auth/google` in a Chrome Custom Tab / Trusted Web Activity (TWA), or sign in natively with Android Credential Manager and POST the Google ID token to:
+- `POST /api/auth/google/token` with `{ "idToken": "<google_id_token>" }` — sets the HTTP-only `shinzo_session` cookie inside the WebView.

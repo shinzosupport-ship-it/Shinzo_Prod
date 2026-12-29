@@ -252,6 +252,69 @@ export async function resetPasswordWithToken(input: {
   })();
 }
 
+export async function findOrCreateGoogleUser(input: {
+  email: string;
+  fullName: string;
+  avatarUrl?: string | null;
+}): Promise<Profile> {
+  const email = input.email.trim().toLowerCase();
+  const db = getSqliteDb();
+  const existing = db
+    .prepare("SELECT * FROM profiles WHERE email = ?")
+    .get(email) as (Omit<Profile, "is_active"> & { is_active: number }) | undefined;
+
+  if (existing) {
+    if (existing.is_active !== 1) {
+      throw new Error("Your account has been deactivated. Please contact SHINZO support.");
+    }
+    if (input.avatarUrl && !existing.avatar_url) {
+      db.prepare("UPDATE profiles SET avatar_url = ?, updated_at = ? WHERE id = ?").run(
+        input.avatarUrl,
+        new Date().toISOString(),
+        existing.id
+      );
+    }
+    await setLocalSessionCookie(existing.id, existing.role);
+    return {
+      ...existing,
+      avatar_url: existing.avatar_url || input.avatarUrl || null,
+      is_active: true,
+    };
+  }
+
+  const roleRow = db
+    .prepare("SELECT id FROM roles WHERE name = 'customer'")
+    .get() as { id: string } | undefined;
+  const userId = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  db.transaction(() => {
+    db.prepare(
+      `INSERT INTO profiles (id, role_id, role, full_name, email, phone, avatar_url, is_active, created_at, updated_at)
+       VALUES (?, ?, 'customer', ?, ?, '', ?, 1, ?, ?)`
+    ).run(
+      userId,
+      roleRow?.id ?? null,
+      input.fullName.trim() || email.split("@")[0],
+      email,
+      input.avatarUrl || null,
+      now,
+      now
+    );
+
+    db.prepare(
+      `INSERT INTO notifications (id, user_id, title, message, type, link, created_at)
+       VALUES (?, ?, 'Welcome to SHINZO', 'Signed in with Google. Add your vehicle and address to schedule your first doorstep clean.', 'info', '/book', ?)`
+    ).run(crypto.randomUUID(), userId, now);
+  })();
+
+  await setLocalSessionCookie(userId, "customer");
+  const created = db
+    .prepare("SELECT * FROM profiles WHERE id = ?")
+    .get(userId) as Omit<Profile, "is_active"> & { is_active: number };
+  return { ...created, is_active: created.is_active === 1 };
+}
+
 export async function logoutCurrent() {
   await clearSessionCookie();
 }

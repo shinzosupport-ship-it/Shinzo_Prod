@@ -111,7 +111,7 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO public.site_settings (key, value) VALUES
 (
   'contact',
-  '{"phone": "9182361042", "phone_display": "91823 61042", "whatsapp": "919182361042", "email": "care@shinzo.in", "instagram": "https://instagram.com", "x": "https://x.com", "linkedin": "https://linkedin.com"}'::jsonb
+  '{"phone": "9182361042", "phone_display": "91823 61042", "whatsapp": "919182361042", "email": "shinzo.support@gmail.com", "instagram": "https://instagram.com", "x": "https://x.com", "linkedin": "https://linkedin.com"}'::jsonb
 ),
 (
   'service_coverage',

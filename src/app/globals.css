@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --shinzo-primary: #7200e8;
-  --shinzo-deep: #30005f;
-  --shinzo-magenta: #e000f5;
-  --shinzo-violet: #5100cc;
+  --shinzo-primary: #1d3247;
+  --shinzo-deep: #0f1f33;
+  --shinzo-accent: #0ea5e9;
+  --shinzo-sky: #38bdf8;
+  --shinzo-ice: #f0f7ff;
   --shinzo-white: #ffffff;
-  --shinzo-dark: #10051d;
-  --shinzo-light: #faf7ff;
-  --background: #10051d;
-  --foreground: #ffffff;
+  --shinzo-ink: #0f1c2a;
+  --shinzo-light: #f6f8fb;
+  --background: #ffffff;
+  --foreground: #0f1c2a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-shinzo-primary: #7200e8;
-  --color-shinzo-deep: #30005f;
-  --color-shinzo-magenta: #e000f5;
-  --color-shinzo-violet: #5100cc;
-  --color-shinzo-dark: #10051d;
-  --color-shinzo-light: #faf7ff;
+  --color-shinzo-primary: #1d3247;
+  --color-shinzo-deep: #0f1f33;
+  --color-shinzo-accent: #0ea5e9;
+  --color-shinzo-sky: #38bdf8;
+  --color-shinzo-ink: #0f1c2a;
+  --color-shinzo-light: #f6f8fb;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-display: var(--font-space), system-ui, sans-serif;
   --font-mono: var(--font-mono-code), monospace;
@@ -28,15 +29,17 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #10051d;
-  color: #ffffff;
+  background-color: #ffffff;
+  color: #0f1c2a;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: #10051d;
-  color: #ffffff;
+  background-color: #ffffff;
+  color: #0f1c2a;
   font-family: var(--font-jakarta), system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -45,26 +48,33 @@ body {
 }
 
 .shinzo-gradient {
-  background: linear-gradient(135deg, #7200e8 0%, #5100cc 45%, #e000f5 100%);
+  background: linear-gradient(135deg, #284461 0%, #1d3247 55%, #162637 100%);
 }
 
 .shinzo-text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #e9d5ff 45%, #e000f5 100%);
+  background: linear-gradient(135deg, #1d3247 0%, #2d5175 55%, #3c6b99 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .shinzo-glass {
-  background: rgba(25, 10, 44, 0.65);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 30px -12px rgba(29, 50, 71, 0.08);
+}
+
+.shinzo-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px -12px rgba(15, 28, 42, 0.08);
 }
 
 .shinzo-glow {
-  box-shadow: 0 0 40px -8px rgba(114, 0, 232, 0.65),
-    0 0 18px -4px rgba(224, 0, 245, 0.35);
+  box-shadow: 0 10px 24px -8px rgba(29, 50, 71, 0.35),
+    0 4px 10px -4px rgba(29, 50, 71, 0.18);
 }
 
 @keyframes streakMove {
@@ -73,10 +83,10 @@ body {
     opacity: 0;
   }
   25% {
-    opacity: 0.45;
+    opacity: 0.22;
   }
   75% {
-    opacity: 0.45;
+    opacity: 0.22;
   }
   100% {
     transform: translateX(120%) translateY(-10%) rotate(-14deg);
@@ -94,6 +104,6 @@ body {
   }
   .light-streak {
     animation: none;
-    opacity: 0.2;
+    opacity: 0.12;
   }
 }

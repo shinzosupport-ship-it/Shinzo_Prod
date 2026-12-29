@@ -22,6 +22,7 @@ import {
 import { TIME_SLOTS } from "@/lib/validation";
 import { VehicleForm } from "@/features/vehicles/VehicleForm";
 import { AddressForm } from "@/features/booking/AddressForm";
+import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
 import type {
   CustomerAddress,
   Offer,
@@ -32,11 +33,11 @@ import type {
 } from "@/types";
 
 const WIZARD_STEPS = [
-  "Select Plan",
+  "Plan",
   "Vehicle",
   "Address",
   "Date & Slot",
-  "Review & Submit",
+  "Review",
 ];
 
 function getTomorrowIso(): string {
@@ -152,32 +153,32 @@ export function BookingWizard({
   }, [selectedPlan, matchedOffer]);
 
   if (!user) {
+    const bookRedirect = `/book${selectedPlan ? `?plan=${selectedPlan.slug}` : ""}`;
     return (
-      <div className="max-w-xl mx-auto rounded-3xl shinzo-glass p-8 sm:p-10 text-center space-y-6">
+      <div className="max-w-md mx-auto rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-9 text-center space-y-5">
         <div className="w-14 h-14 rounded-2xl shinzo-gradient flex items-center justify-center mx-auto shinzo-glow">
           <Sparkles className="w-7 h-7 text-white" />
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-          Sign In to Complete Your Booking
+        <h2 className="font-display text-2xl font-bold text-[#0F1C2A]">
+          Sign In to Book SHINZO
         </h2>
-        <p className="text-sm sm:text-base text-purple-100/75">
-          To save your vehicles, service addresses, and track your booking ID
-          live, please sign in or create a SHINZO customer account.
+        <p className="text-sm text-[#475569]">
+          Save your vehicles, service addresses, and track your booking ID live
+          from your phone.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+
+        <GoogleSignInButton redirectTo={bookRedirect} />
+
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
-            href={`/login?redirect=${encodeURIComponent(
-              `/book${selectedPlan ? `?plan=${selectedPlan.slug}` : ""}`
-            )}`}
-            className="px-7 py-3.5 rounded-full shinzo-gradient shinzo-glow font-semibold text-white text-sm"
+            href={`/login?redirect=${encodeURIComponent(bookRedirect)}`}
+            className="flex-1 min-h-[46px] inline-flex items-center justify-center px-6 py-3 rounded-full shinzo-gradient font-semibold text-white text-sm"
           >
-            Sign In
+            Sign In with Email
           </Link>
           <Link
-            href={`/register?redirect=${encodeURIComponent(
-              `/book${selectedPlan ? `?plan=${selectedPlan.slug}` : ""}`
-            )}`}
-            className="px-7 py-3.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 font-semibold text-white text-sm"
+            href={`/register?redirect=${encodeURIComponent(bookRedirect)}`}
+            className="flex-1 min-h-[46px] inline-flex items-center justify-center px-6 py-3 rounded-full border border-slate-200 bg-[#F2F5F9] font-semibold text-[#0F1C2A] text-sm"
           >
             Create Account
           </Link>
@@ -191,62 +192,62 @@ export function BookingWizard({
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-2xl mx-auto rounded-3xl shinzo-glass p-8 sm:p-10 space-y-6 border border-[#E000F5]/45 shinzo-glow"
+        className="max-w-2xl mx-auto rounded-3xl bg-white border border-slate-200 p-6 sm:p-10 space-y-6 shadow-md"
       >
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-8 h-8 text-emerald-300" />
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
           </div>
           <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-emerald-300">
+            <span className="text-xs font-mono uppercase tracking-widest text-emerald-700 font-semibold">
               Service Request Recorded
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F1C2A]">
               Booking Submitted Successfully
             </h2>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-2xl bg-white/[0.04] border border-white/10 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-sm">
           <div>
-            <div className="text-xs text-purple-200/60">Unique Booking ID</div>
-            <div className="font-mono text-lg font-bold text-[#E000F5] mt-0.5">
+            <div className="text-xs text-[#64748B]">Unique Booking ID</div>
+            <div className="font-mono text-lg font-bold text-[#1D3247] mt-0.5">
               {confirmedBooking.booking_code}
             </div>
           </div>
           <div>
-            <div className="text-xs text-purple-200/60">Current Status</div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold mt-1">
+            <div className="text-xs text-[#64748B]">Current Status</div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold mt-1">
               {confirmedBooking.status} · Payment{" "}
               {confirmedBooking.payment_status}
             </div>
           </div>
           <div>
-            <div className="text-xs text-purple-200/60">Preferred Slot</div>
-            <div className="text-white font-medium mt-0.5">
+            <div className="text-xs text-[#64748B]">Preferred Slot</div>
+            <div className="text-[#0F1C2A] font-semibold mt-0.5">
               {confirmedBooking.preferred_date} · {confirmedBooking.time_slot}
             </div>
           </div>
           <div>
-            <div className="text-xs text-purple-200/60">Subscription Quote</div>
-            <div className="font-display text-lg font-bold text-white mt-0.5">
+            <div className="text-xs text-[#64748B]">Subscription Quote</div>
+            <div className="font-display text-lg font-bold text-[#0F1C2A] mt-0.5">
               ₹{Math.round(confirmedBooking.quoted_amount)}/month
             </div>
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-purple-100/75 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
           Your request is visible in the SHINZO operations console. Our team
           will confirm your slot, verify payment details, and assign a doorstep
           cleaning specialist.
         </p>
 
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-1">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full shinzo-gradient shinzo-glow font-semibold text-sm text-white"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full shinzo-gradient shinzo-glow font-semibold text-sm text-white"
           >
-            Track in Customer Dashboard
+            Track in My Bookings
             <ArrowRight className="w-4 h-4" />
           </Link>
           <button
@@ -255,7 +256,7 @@ export function BookingWizard({
               setConfirmedBooking(null);
               setStep(0);
             }}
-            className="px-6 py-3.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-sm font-semibold text-white"
+            className="min-h-[48px] px-6 py-3.5 rounded-full border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-sm font-semibold text-[#0F1C2A]"
           >
             Book Another Vehicle
           </button>
@@ -310,10 +311,10 @@ export function BookingWizard({
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      {/* Animated Step Progress Indicator */}
-      <div className="p-4 sm:p-5 rounded-2xl shinzo-glass">
-        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+    <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6">
+      {/* Compact Phone-Friendly Stepper */}
+      <div className="p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+        <div className="flex items-center justify-between gap-1.5 overflow-x-auto">
           {WIZARD_STEPS.map((label, idx) => {
             const completed = idx < step;
             const active = idx === step;
@@ -323,15 +324,15 @@ export function BookingWizard({
                 type="button"
                 disabled={idx > step}
                 onClick={() => idx <= step && setStep(idx)}
-                className={`flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap px-3 py-1.5 rounded-full transition ${
+                className={`flex items-center gap-1.5 text-xs whitespace-nowrap px-3 py-2 rounded-full transition ${
                   active
                     ? "shinzo-gradient text-white font-semibold"
                     : completed
-                    ? "bg-[#7200E8]/30 text-purple-100 border border-[#7200E8]/50"
-                    : "text-purple-200/50"
+                    ? "bg-[#F2F5F9] text-[#1D3247] border border-slate-200 font-semibold"
+                    : "text-slate-400"
                 }`}
               >
-                <span className="font-mono text-xs">0{idx + 1}</span>
+                <span className="font-mono">0{idx + 1}</span>
                 <span>{label}</span>
               </button>
             );
@@ -340,26 +341,26 @@ export function BookingWizard({
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-sm text-rose-200">
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="rounded-3xl shinzo-glass p-6 sm:p-8">
+      <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 sm:p-8">
         <AnimatePresence mode="wait">
           {step === 0 && (
             <motion.div
               key="step0"
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              className="space-y-6"
+              exit={{ opacity: 0, x: -12 }}
+              className="space-y-5"
             >
               <div>
-                <h2 className="font-display text-2xl font-bold text-white">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F1C2A]">
                   Choose Your Cleaning Plan
                 </h2>
-                <p className="text-sm text-purple-200/70 mt-1">
+                <p className="text-sm text-[#64748B] mt-1">
                   Select Car Care, Bike Care, or the Combo Plan.
                 </p>
               </div>
@@ -379,34 +380,34 @@ export function BookingWizard({
                       onClick={() => setSelectedPlanId(plan.id)}
                       className={`text-left p-5 rounded-2xl border transition flex flex-col justify-between ${
                         active
-                          ? "bg-[#30005F]/80 border-[#E000F5] shinzo-glow"
-                          : "bg-white/[0.03] border-white/12 hover:border-white/30"
+                          ? "bg-[#F2F5F9] border-[#1D3247] ring-2 ring-[#1D3247]/15"
+                          : "bg-white border-slate-200 hover:border-slate-200"
                       }`}
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <Icon className="w-5 h-5 text-[#E000F5]" />
+                          <Icon className="w-5 h-5 text-[#1D3247]" />
                           {plan.savings_label && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E000F5]/20 text-purple-100">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold shinzo-gradient text-white">
                               {plan.savings_label}
                             </span>
                           )}
                         </div>
-                        <div className="font-display font-bold text-lg text-white">
+                        <div className="font-display font-bold text-lg text-[#0F1C2A]">
                           {plan.name}
                         </div>
-                        <div className="font-display text-2xl font-bold text-white">
+                        <div className="font-display text-2xl font-bold text-[#0F1C2A]">
                           ₹{Math.round(plan.monthly_price)}
-                          <span className="text-xs font-normal text-purple-200/70">
+                          <span className="text-xs font-normal text-[#64748B]">
                             /mo
                           </span>
                         </div>
-                        <p className="text-xs text-purple-200/70">
+                        <p className="text-xs text-[#64748B]">
                           {plan.frequency_label} · {plan.cleanings_per_month} visits
                         </p>
                       </div>
-                      <div className="mt-4 pt-3 border-t border-white/10 text-xs flex items-center gap-1.5 text-purple-100">
-                        <Check className="w-3.5 h-3.5 text-[#E000F5]" />
+                      <div className="mt-4 pt-3 border-t border-slate-100 text-xs flex items-center gap-1.5 font-semibold text-[#1D3247]">
+                        <Check className="w-3.5 h-3.5" />
                         {active ? "Selected" : "Tap to select"}
                       </div>
                     </button>
@@ -419,27 +420,27 @@ export function BookingWizard({
           {step === 1 && (
             <motion.div
               key="step1"
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              className="space-y-6"
+              exit={{ opacity: 0, x: -12 }}
+              className="space-y-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-white">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F1C2A]">
                     Select or Add Your Vehicle
                   </h2>
-                  <p className="text-sm text-purple-200/70 mt-1">
+                  <p className="text-sm text-[#64748B] mt-1">
                     Choose the vehicle for this service request.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAddVehicle((p) => !p)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E000F5]/40 bg-[#7200E8]/25 text-xs font-semibold text-white hover:bg-[#7200E8]/45"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-slate-200 bg-[#F2F5F9] text-xs font-semibold text-[#1D3247]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {showAddVehicle ? "Hide Form" : "Add New Vehicle"}
+                  {showAddVehicle ? "Hide Form" : "Add Vehicle"}
                 </button>
               </div>
 
@@ -454,23 +455,23 @@ export function BookingWizard({
                         onClick={() => setSelectedVehicleId(v.id)}
                         className={`text-left p-4 rounded-2xl border transition flex items-center justify-between gap-3 ${
                           active
-                            ? "bg-[#30005F]/80 border-[#E000F5]"
-                            : "bg-white/[0.03] border-white/12 hover:border-white/30"
+                            ? "bg-[#F2F5F9] border-[#1D3247] ring-2 ring-[#1D3247]/15"
+                            : "bg-white border-slate-200 hover:border-slate-200"
                         }`}
                       >
                         <div>
-                          <div className="text-xs font-mono uppercase text-[#E000F5]">
+                          <div className="text-xs font-mono uppercase text-[#1D3247] font-semibold">
                             {v.vehicle_type} · {v.registration_number}
                           </div>
-                          <div className="font-display font-bold text-white mt-0.5">
+                          <div className="font-display font-bold text-[#0F1C2A] mt-0.5">
                             {v.brand} {v.model}
                           </div>
-                          <div className="text-xs text-purple-200/70">
+                          <div className="text-xs text-[#64748B]">
                             Colour: {v.color}
                           </div>
                         </div>
                         {active && (
-                          <CheckCircle2 className="w-5 h-5 text-[#E000F5] shrink-0" />
+                          <CheckCircle2 className="w-5 h-5 text-[#1D3247] shrink-0" />
                         )}
                       </button>
                     );
@@ -480,14 +481,14 @@ export function BookingWizard({
 
               {selectedPlan?.vehicle_category === "combo" &&
                 vehicles.length > 1 && (
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
-                    <label className="block text-xs font-medium text-purple-200">
+                  <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+                    <label className="block text-xs font-semibold text-[#1D3247]">
                       Secondary Vehicle for Combo Plan (Optional)
                     </label>
                     <select
                       value={secondaryVehicleId}
                       onChange={(e) => setSecondaryVehicleId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A0A2E] border border-white/15 text-sm text-white"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A]"
                     >
                       <option value="">Select second vehicle (optional)</option>
                       {vehicles
@@ -502,8 +503,8 @@ export function BookingWizard({
                 )}
 
               {showAddVehicle && (
-                <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/12">
-                  <h3 className="font-display font-semibold text-white mb-4">
+                <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                  <h3 className="font-display font-bold text-[#0F1C2A] mb-4">
                     Add Vehicle Details
                   </h3>
                   <VehicleForm
@@ -529,27 +530,27 @@ export function BookingWizard({
           {step === 2 && (
             <motion.div
               key="step2"
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              className="space-y-6"
+              exit={{ opacity: 0, x: -12 }}
+              className="space-y-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-white">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F1C2A]">
                     Select Service Address
                   </h2>
-                  <p className="text-sm text-purple-200/70 mt-1">
+                  <p className="text-sm text-[#64748B] mt-1">
                     Where should our doorstep specialist clean your vehicle?
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAddAddress((p) => !p)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E000F5]/40 bg-[#7200E8]/25 text-xs font-semibold text-white hover:bg-[#7200E8]/45"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-slate-200 bg-[#F2F5F9] text-xs font-semibold text-[#1D3247]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {showAddAddress ? "Hide Form" : "Add New Address"}
+                  {showAddAddress ? "Hide Form" : "Add Address"}
                 </button>
               </div>
 
@@ -564,26 +565,26 @@ export function BookingWizard({
                         onClick={() => setSelectedAddressId(addr.id)}
                         className={`text-left p-4 rounded-2xl border transition space-y-1 ${
                           active
-                            ? "bg-[#30005F]/80 border-[#E000F5]"
-                            : "bg-white/[0.03] border-white/12 hover:border-white/30"
+                            ? "bg-[#F2F5F9] border-[#1D3247] ring-2 ring-[#1D3247]/15"
+                            : "bg-white border-slate-200 hover:border-slate-200"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#E000F5]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#1D3247] font-semibold">
                             <MapPin className="w-3.5 h-3.5" />
                             {addr.label}
                           </span>
                           {active && (
-                            <CheckCircle2 className="w-4 h-4 text-[#E000F5]" />
+                            <CheckCircle2 className="w-4 h-4 text-[#1D3247]" />
                           )}
                         </div>
-                        <div className="text-sm font-semibold text-white">
+                        <div className="text-sm font-bold text-[#0F1C2A]">
                           {addr.apartment_building
                             ? `${addr.apartment_building}, `
                             : ""}
                           {addr.full_address}
                         </div>
-                        <div className="text-xs text-purple-200/70">
+                        <div className="text-xs text-[#64748B]">
                           {addr.area_locality}, {addr.city} – {addr.pin_code}
                         </div>
                       </button>
@@ -593,8 +594,8 @@ export function BookingWizard({
               )}
 
               {showAddAddress && (
-                <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/12">
-                  <h3 className="font-display font-semibold text-white mb-4">
+                <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                  <h3 className="font-display font-bold text-[#0F1C2A] mb-4">
                     Add Doorstep Service Address
                   </h3>
                   <AddressForm
@@ -618,24 +619,24 @@ export function BookingWizard({
           {step === 3 && (
             <motion.div
               key="step3"
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              className="space-y-6"
+              exit={{ opacity: 0, x: -12 }}
+              className="space-y-5"
             >
               <div>
-                <h2 className="font-display text-2xl font-bold text-white">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F1C2A]">
                   Preferred Date, Slot & Instructions
                 </h2>
-                <p className="text-sm text-purple-200/70 mt-1">
+                <p className="text-sm text-[#64748B] mt-1">
                   Pick your preferred start date and time window.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="flex items-center gap-2 text-xs font-medium text-purple-200 mb-2">
-                    <Calendar className="w-4 h-4 text-[#E000F5]" />
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#1D3247] mb-1.5">
+                    <Calendar className="w-4 h-4 text-[#1D3247]" />
                     Preferred Start Date *
                   </label>
                   <input
@@ -643,12 +644,12 @@ export function BookingWizard({
                     min={new Date().toISOString().slice(0, 10)}
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-[#E000F5]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-2 text-xs font-medium text-purple-200 mb-2">
-                    <Tag className="w-4 h-4 text-[#E000F5]" />
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#1D3247] mb-1.5">
+                    <Tag className="w-4 h-4 text-[#1D3247]" />
                     Offer Code (Optional)
                   </label>
                   <input
@@ -658,10 +659,10 @@ export function BookingWizard({
                       setOfferCode(e.target.value.toUpperCase())
                     }
                     placeholder="e.g. SHINZOFIRST"
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white font-mono uppercase focus:outline-none focus:border-[#E000F5]"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-base sm:text-sm text-[#0F1C2A] font-mono uppercase focus:outline-none focus:border-[#1D3247]"
                   />
                   {matchedOffer && (
-                    <p className="text-xs text-emerald-300 mt-1">
+                    <p className="text-xs text-emerald-700 font-semibold mt-1">
                       Offer {matchedOffer.code} applied!
                     </p>
                   )}
@@ -669,8 +670,8 @@ export function BookingWizard({
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-xs font-medium text-purple-200 mb-2">
-                  <Clock className="w-4 h-4 text-[#E000F5]" />
+                <label className="flex items-center gap-2 text-xs font-semibold text-[#1D3247] mb-2">
+                  <Clock className="w-4 h-4 text-[#1D3247]" />
                   Available Time Slots *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -681,10 +682,10 @@ export function BookingWizard({
                         key={slot}
                         type="button"
                         onClick={() => setTimeSlot(slot)}
-                        className={`px-3.5 py-3 rounded-xl border text-xs font-mono transition ${
+                        className={`min-h-[46px] px-3.5 py-3 rounded-xl border text-xs font-mono transition ${
                           active
-                            ? "shinzo-gradient border-[#E000F5] text-white font-semibold"
-                            : "bg-white/5 border-white/12 text-purple-100 hover:bg-white/10"
+                            ? "shinzo-gradient border-[#1D3247] text-white font-semibold"
+                            : "bg-[#F8FAFC] border-slate-200 text-[#0F1C2A] hover:border-slate-200"
                         }`}
                       >
                         {slot}
@@ -695,7 +696,7 @@ export function BookingWizard({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-purple-200 mb-2">
+                <label className="block text-xs font-semibold text-[#1D3247] mb-1.5">
                   Special Instructions for Cleaning Team
                 </label>
                 <textarea
@@ -703,7 +704,7 @@ export function BookingWizard({
                   value={specialInstructions}
                   onChange={(e) => setSpecialInstructions(e.target.value)}
                   placeholder="Parking bay number, security gate code, or areas needing extra care..."
-                  className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-sm text-white placeholder:text-purple-200/40 focus:outline-none focus:border-[#E000F5]"
+                  className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-base sm:text-sm text-[#0F1C2A] placeholder:text-slate-400 focus:outline-none focus:border-[#1D3247]"
                 />
               </div>
             </motion.div>
@@ -712,77 +713,77 @@ export function BookingWizard({
           {step === 4 && (
             <motion.div
               key="step4"
-              initial={{ opacity: 0, x: 14 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              className="space-y-6"
+              exit={{ opacity: 0, x: -12 }}
+              className="space-y-5"
             >
               <div>
-                <h2 className="font-display text-2xl font-bold text-white">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F1C2A]">
                   Review Subscription & Pricing
                 </h2>
-                <p className="text-sm text-purple-200/70 mt-1">
+                <p className="text-sm text-[#64748B] mt-1">
                   Verify your booking details before submitting.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-                  <div className="text-xs text-purple-200/60">Plan</div>
-                  <div className="font-display font-bold text-white">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="text-xs text-[#64748B]">Plan</div>
+                  <div className="font-display font-bold text-[#0F1C2A]">
                     {selectedPlan?.name}
                   </div>
-                  <div className="text-xs text-purple-200/75">
+                  <div className="text-xs text-[#475569]">
                     {selectedPlan?.frequency_label} ({selectedPlan?.cleanings_per_month} cleanings/month)
                   </div>
                 </div>
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-                  <div className="text-xs text-purple-200/60">Vehicle</div>
-                  <div className="font-display font-bold text-white">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="text-xs text-[#64748B]">Vehicle</div>
+                  <div className="font-display font-bold text-[#0F1C2A]">
                     {selectedVehicle?.brand} {selectedVehicle?.model}
                   </div>
-                  <div className="text-xs font-mono text-purple-200/75">
+                  <div className="text-xs font-mono text-[#475569]">
                     {selectedVehicle?.registration_number} · {selectedVehicle?.color}
                   </div>
                 </div>
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-                  <div className="text-xs text-purple-200/60">Service Address</div>
-                  <div className="font-semibold text-white">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="text-xs text-[#64748B]">Service Address</div>
+                  <div className="font-bold text-[#0F1C2A]">
                     {selectedAddress?.label} — {selectedAddress?.area_locality}
                   </div>
-                  <div className="text-xs text-purple-200/75">
+                  <div className="text-xs text-[#475569]">
                     {selectedAddress?.full_address}, {selectedAddress?.city} – {selectedAddress?.pin_code}
                   </div>
                 </div>
-                <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1">
-                  <div className="text-xs text-purple-200/60">Schedule</div>
-                  <div className="font-semibold text-white">{preferredDate}</div>
-                  <div className="text-xs font-mono text-purple-200/75">
+                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="text-xs text-[#64748B]">Schedule</div>
+                  <div className="font-bold text-[#0F1C2A]">{preferredDate}</div>
+                  <div className="text-xs font-mono text-[#475569]">
                     {timeSlot}
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#30005F]/40 border border-[#7200E8]/45 flex flex-wrap items-center justify-between gap-4">
+              <div className="p-5 rounded-2xl bg-[#F2F5F9] border border-slate-200 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="text-xs text-purple-200/75">
+                  <div className="text-xs text-[#64748B]">
                     Monthly Subscription Total
                   </div>
-                  <div className="font-display text-3xl font-bold text-white">
+                  <div className="font-display text-3xl font-bold text-[#0F1C2A]">
                     ₹{Math.round(finalPrice)}
-                    <span className="text-sm font-normal text-purple-200/70">
+                    <span className="text-sm font-normal text-[#64748B]">
                       /month
                     </span>
                   </div>
                   {matchedOffer && (
-                    <div className="text-xs text-emerald-300">
+                    <div className="text-xs text-emerald-700 font-semibold">
                       Includes {matchedOffer.code} discount
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-start gap-2.5 max-w-sm text-xs text-purple-100/80">
-                  <ShieldAlert className="w-4 h-4 text-[#E000F5] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 max-w-sm text-xs text-[#475569]">
+                  <ShieldAlert className="w-4 h-4 text-[#1D3247] shrink-0 mt-0.5" />
                   <span>
                     {paymentGatewayEnabled
                       ? "Online payment gateway enabled."
@@ -794,13 +795,12 @@ export function BookingWizard({
           )}
         </AnimatePresence>
 
-        {/* Step Navigation */}
-        <div className="mt-8 pt-6 border-t border-white/10 flex items-center justify-between gap-4">
+        <div className="mt-7 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
           <button
             type="button"
             disabled={step === 0 || submitting}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/15 text-sm font-semibold text-purple-100 hover:bg-white/5 disabled:opacity-35"
+            className="min-h-[46px] inline-flex items-center gap-2 px-5 py-3 rounded-full border border-slate-200 text-sm font-semibold text-[#0F1C2A] hover:bg-slate-50 disabled:opacity-35"
           >
             <ArrowLeft className="w-4 h-4" />
             Previous
@@ -811,7 +811,7 @@ export function BookingWizard({
               type="button"
               disabled={!canGoNext}
               onClick={() => setStep((s) => s + 1)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full shinzo-gradient shinzo-glow text-sm font-semibold text-white hover:brightness-110 disabled:opacity-40"
+              className="min-h-[46px] inline-flex items-center gap-2 px-6 py-3 rounded-full shinzo-gradient shinzo-glow text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40"
             >
               Continue
               <ArrowRight className="w-4 h-4" />
@@ -821,14 +821,14 @@ export function BookingWizard({
               type="button"
               disabled={submitting}
               onClick={submitBooking}
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full shinzo-gradient shinzo-glow text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
+              className="min-h-[48px] inline-flex items-center gap-2 px-7 py-3.5 rounded-full shinzo-gradient shinzo-glow text-sm font-semibold text-white hover:brightness-105 disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <CheckCircle2 className="w-4 h-4" />
               )}
-              {submitting ? "Submitting Request..." : "Submit Service Request"}
+              {submitting ? "Submitting..." : "Submit Request"}
             </button>
           )}
         </div>

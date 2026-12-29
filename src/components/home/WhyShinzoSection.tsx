@@ -35,43 +35,40 @@ const PILLARS = [
 
 export function WhyShinzoSection() {
   return (
-    <section className="py-24 sm:py-32 bg-[#FAF7FF] text-[#10051D]">
+    <section className="py-16 sm:py-24 bg-white border-t border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <RevealBlock className="max-w-2xl mb-14">
-          <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#7200E8] font-semibold">
+        <RevealBlock className="max-w-2xl mb-10 sm:mb-12">
+          <span className="text-xs font-mono uppercase tracking-[0.22em] text-[#1D3247] font-semibold">
             Why SHINZO?
           </span>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#10051D] mt-3">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F1C2A] mt-2">
             Built Around Modern Urban Vehicle Care
           </h2>
-          <p className="text-[#30005F]/75 text-base sm:text-lg mt-4">
+          <p className="text-[#475569] text-base mt-3">
             Every detail — from product chemistry to cloth hygiene — is designed
             to protect your vehicle&apos;s finish and your time.
           </p>
         </RevealBlock>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {PILLARS.map((item, idx) => (
-            <RevealBlock key={item.title} delay={idx * 0.07}>
+            <RevealBlock key={item.title} delay={idx * 0.06}>
               <motion.div
-                whileHover={{ y: -5 }}
-                className="h-full p-6 rounded-3xl bg-white border border-[#7200E8]/12 shadow-[0_12px_32px_rgba(48,0,95,0.06)] hover:shadow-[0_18px_42px_rgba(114,0,232,0.14)] transition flex flex-col justify-between"
+                whileHover={{ y: -4 }}
+                className="h-full p-5 sm:p-6 rounded-2xl bg-[#F8FAFC] border border-slate-200/90 hover:border-[#1D3247]/40 transition flex flex-col justify-between"
               >
                 <div>
-                  <motion.div
-                    whileHover={{ rotate: 6, scale: 1.06 }}
-                    className="w-12 h-12 rounded-2xl shinzo-gradient flex items-center justify-center mb-5 shadow-md"
-                  >
-                    <item.icon className="w-6 h-6 text-white" />
-                  </motion.div>
-                  <h3 className="font-display text-lg font-bold text-[#10051D] mb-2">
+                  <div className="w-11 h-11 rounded-xl shinzo-gradient flex items-center justify-center mb-4 shadow-sm">
+                    <item.icon className="w-5 h-5 text-white" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-[#0F1C2A] mb-1.5">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-[#30005F]/75 leading-relaxed">
+                  <p className="text-sm text-[#475569] leading-relaxed">
                     {item.desc}
                   </p>
                 </div>
-                <div className="mt-6 pt-3 border-t border-[#7200E8]/10 text-[11px] font-mono uppercase tracking-widest text-[#7200E8]">
+                <div className="mt-5 pt-3 border-t border-slate-200/80 text-[11px] font-mono uppercase tracking-widest text-[#1D3247] font-semibold">
                   0{idx + 1} · Pillar
                 </div>
               </motion.div>

@@ -119,9 +119,28 @@ CREATE TABLE IF NOT EXISTS public.staff (
   full_name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   phone TEXT NOT NULL,
+  father_name TEXT,
+  aadhar_number TEXT,
+  address TEXT,
   service_area TEXT NOT NULL,
   vehicle_specialty TEXT NOT NULL DEFAULT 'both' CHECK (vehicle_specialty IN ('car', 'bike', 'both')),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 8b. Staff Complaints & Issues
+CREATE TABLE IF NOT EXISTS public.staff_complaints (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id UUID NOT NULL REFERENCES public.staff(id) ON DELETE CASCADE,
+  customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  service_request_id UUID,
+  subject TEXT NOT NULL,
+  description TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'medium' CHECK (severity IN ('low', 'medium', 'high')),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'investigating', 'resolved')),
+  resolution_notes TEXT,
+  reported_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -313,6 +332,7 @@ ALTER TABLE public.subscription_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.customer_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.service_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.service_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.service_history ENABLE ROW LEVEL SECURITY;
@@ -394,6 +414,8 @@ CREATE POLICY "Admin manages plans" ON public.subscription_plans FOR ALL USING (
 CREATE POLICY "Admin manages offers" ON public.offers FOR ALL USING (public.current_user_role() = 'admin');
 CREATE POLICY "Admin manages enquiries" ON public.enquiries FOR ALL USING (public.current_user_role() = 'admin');
 CREATE POLICY "Admin manages site settings" ON public.site_settings FOR ALL USING (public.current_user_role() = 'admin');
+CREATE POLICY "Admin manages staff complaints" ON public.staff_complaints FOR ALL USING (public.current_user_role() = 'admin');
+CREATE POLICY "Customers create own staff complaints" ON public.staff_complaints FOR INSERT WITH CHECK (auth.uid() = customer_id);
 CREATE POLICY "Admin reads audit logs" ON public.audit_logs FOR SELECT USING (public.current_user_role() = 'admin');
 CREATE POLICY "Admin reads roles" ON public.roles FOR SELECT USING (public.current_user_role() = 'admin');
 

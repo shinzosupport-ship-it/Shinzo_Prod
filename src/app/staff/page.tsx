@@ -14,15 +14,15 @@ export default async function StaffPage() {
   }
   if (user.role !== "staff" && user.role !== "admin") {
     return (
-      <div className="min-h-screen bg-[#10051D] text-white flex items-center justify-center p-6">
-        <div className="max-w-md rounded-3xl shinzo-glass p-8 text-center space-y-4">
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F1C2A] flex items-center justify-center p-6">
+        <div className="max-w-md rounded-3xl bg-white border border-slate-200 shadow-sm p-8 text-center space-y-4">
           <h1 className="font-display text-2xl font-bold">Staff Access Only</h1>
-          <p className="text-sm text-purple-200/75">
+          <p className="text-sm text-[#64748B]">
             This portal is limited to SHINZO cleaning staff.
           </p>
           <Link
             href="/dashboard"
-            className="inline-block px-6 py-2.5 rounded-full shinzo-gradient text-sm font-semibold"
+            className="inline-block px-6 py-2.5 rounded-full shinzo-gradient text-sm font-semibold text-white"
           >
             Go to Customer Portal
           </Link>

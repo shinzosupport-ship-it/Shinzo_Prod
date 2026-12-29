@@ -45,6 +45,7 @@ function hydrateSqliteRequest(
   const assignmentRow = db
     .prepare(
       `SELECT sa.*, st.full_name as staff_name, st.email as staff_email, st.phone as staff_phone,
+              st.father_name as staff_father_name, st.aadhar_number as staff_aadhar_number, st.address as staff_address,
               st.service_area, st.vehicle_specialty, st.is_active as staff_active, st.user_id as staff_user_id,
               st.created_at as staff_created_at, st.updated_at as staff_updated_at
        FROM service_assignments sa
@@ -97,6 +98,15 @@ function hydrateSqliteRequest(
           full_name: String(assignmentRow.staff_name),
           email: String(assignmentRow.staff_email),
           phone: String(assignmentRow.staff_phone),
+          father_name: assignmentRow.staff_father_name
+            ? String(assignmentRow.staff_father_name)
+            : null,
+          aadhar_number: assignmentRow.staff_aadhar_number
+            ? String(assignmentRow.staff_aadhar_number)
+            : null,
+          address: assignmentRow.staff_address
+            ? String(assignmentRow.staff_address)
+            : null,
           service_area: String(assignmentRow.service_area),
           vehicle_specialty: assignmentRow.vehicle_specialty as
             | "car"

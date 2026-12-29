@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="shinzoNavyBg" x1="64" y1="4" x2="64" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D3247"/>
+      <stop offset="100%" stop-color="#1D2E3E"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#shinzoNavyBg)"/>
+  <path
+    d="M 88 38 L 52 38 A 13 13 0 0 0 52 64 L 76 64 A 13 13 0 0 1 76 90 L 40 90"
+    stroke="#FFFFFF"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>

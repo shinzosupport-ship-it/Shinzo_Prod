@@ -27,46 +27,46 @@ const DEMO_STORIES = [
 
 export function TestimonialsSection() {
   return (
-    <section className="py-24 bg-[#10051D] border-t border-white/10">
+    <section className="py-16 sm:py-24 bg-[#F8FAFC] border-t border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="max-w-2xl">
-            <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#E000F5]">
+            <span className="text-xs font-mono uppercase tracking-[0.22em] text-[#1D3247] font-semibold">
               Experience Preview
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-3">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#0F1C2A] mt-2">
               Designed for Everyday Vehicle Owners
             </h2>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-950/60 border border-[#7200E8]/45 text-xs text-purple-200">
-            <Info className="w-4 h-4 text-[#E000F5] shrink-0" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 text-xs text-[#1D3247]">
+            <Info className="w-4 h-4 text-[#1D3247] shrink-0" />
             <span>
-              Demo Preview Content — Verified customer reviews will publish here post-launch
+              Demo Preview Content — Verified customer reviews will publish post-launch
             </span>
           </div>
         </RevealBlock>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {DEMO_STORIES.map((item, idx) => (
-            <RevealBlock key={idx} delay={idx * 0.08}>
-              <div className="h-full p-7 rounded-3xl bg-white/[0.03] border border-white/10 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
+            <RevealBlock key={idx} delay={idx * 0.07}>
+              <div className="h-full p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between space-y-5">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Quote className="w-6 h-6 text-[#E000F5]" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-white/10 text-purple-200">
+                    <Quote className="w-6 h-6 text-[#1D3247]" />
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-[#F2F5F9] border border-slate-200 text-[#1D3247] font-semibold">
                       Sample Demo
                     </span>
                   </div>
-                  <p className="text-sm sm:text-base text-purple-100/85 leading-relaxed">
+                  <p className="text-sm sm:text-base text-[#1D3247] leading-relaxed">
                     &ldquo;{item.quote}&rdquo;
                   </p>
                 </div>
-                <div className="pt-4 border-t border-white/10">
-                  <div className="text-sm font-semibold text-white">
+                <div className="pt-4 border-t border-slate-100">
+                  <div className="text-sm font-bold text-[#0F1C2A]">
                     {item.persona}
                   </div>
-                  <div className="text-xs font-mono text-purple-200/65 mt-0.5">
+                  <div className="text-xs font-mono text-[#64748B] mt-0.5">
                     {item.vehicle}
                   </div>
                 </div>

@@ -46,12 +46,12 @@ export default function AdminLoginPage() {
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-sm text-rose-200">
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
             {error}
           </div>
         )}
         <div>
-          <label className="block text-xs font-medium text-purple-200 mb-1.5">
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1.5">
             Admin Email
           </label>
           <input
@@ -60,11 +60,11 @@ export default function AdminLoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="admin@shinzo.in"
-            className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-[#E000F5]"
+            className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-purple-200 mb-1.5">
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1.5">
             Password
           </label>
           <input
@@ -73,13 +73,13 @@ export default function AdminLoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-[#E000F5]"
+            className="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full shinzo-gradient shinzo-glow font-semibold text-white disabled:opacity-60"
+          className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-3.5 rounded-full shinzo-gradient shinzo-glow font-semibold text-white disabled:opacity-60"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />

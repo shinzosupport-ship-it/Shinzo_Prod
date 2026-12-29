@@ -8,7 +8,7 @@ export function RevealBlock({
   children,
   delay = 0,
   className = "",
-  y = 26,
+  y = 14,
 }: {
   children: React.ReactNode;
   delay?: number;
@@ -18,10 +18,10 @@ export function RevealBlock({
   const reduced = useReducedMotion();
   return (
     <motion.div
-      initial={reduced ? { opacity: 1 } : { opacity: 0, y }}
+      initial={reduced ? undefined : { opacity: 1, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -29,7 +29,11 @@ export function RevealBlock({
   );
 }
 
-export function ShinzoLoadingPulse({ label = "Loading SHINZO..." }: { label?: string }) {
+export function ShinzoLoadingPulse({
+  label = "Loading SHINZO...",
+}: {
+  label?: string;
+}) {
   const reduced = useReducedMotion();
   return (
     <div className="flex flex-col items-center justify-center py-16 gap-4">
@@ -40,9 +44,9 @@ export function ShinzoLoadingPulse({ label = "Loading SHINZO..." }: { label?: st
             : {
                 scale: [1, 1.08, 1],
                 filter: [
-                  "drop-shadow(0 0 12px rgba(114,0,232,0.5))",
-                  "drop-shadow(0 0 28px rgba(224,0,245,0.8))",
-                  "drop-shadow(0 0 12px rgba(114,0,232,0.5))",
+                  "drop-shadow(0 0 12px rgba(29,50,71,0.5))",
+                  "drop-shadow(0 0 28px rgba(14,165,233,0.6))",
+                  "drop-shadow(0 0 12px rgba(29,50,71,0.5))",
                 ],
               }
         }
@@ -50,7 +54,7 @@ export function ShinzoLoadingPulse({ label = "Loading SHINZO..." }: { label?: st
       >
         <ShinzoIconMark size={52} />
       </motion.div>
-      <p className="text-sm tracking-[0.2em] uppercase text-purple-200/75 font-medium">
+      <p className="text-sm tracking-[0.2em] uppercase text-[#64748B] font-medium">
         {label}
       </p>
     </div>

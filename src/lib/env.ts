@@ -13,6 +13,13 @@ export function isSupabaseAdminConfigured(): boolean {
   );
 }
 
+export function isGoogleOAuthConfigured(): boolean {
+  if (isSupabaseConfigured()) return true;
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  );
+}
+
 export const PUBLIC_CONFIG = {
   appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   contactPhone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "9182361042",

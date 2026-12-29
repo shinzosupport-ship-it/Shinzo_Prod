@@ -318,7 +318,7 @@ const DEFAULT_SITE_CONFIG: SiteConfig = {
     phone: PUBLIC_CONFIG.contactPhone,
     phone_display: PUBLIC_CONFIG.contactPhoneDisplay,
     whatsapp: PUBLIC_CONFIG.whatsappNumber,
-    email: "care@shinzo.in",
+    email: "shinzo.support@gmail.com",
     instagram: "https://instagram.com",
     x: "https://x.com",
     linkedin: "https://linkedin.com",

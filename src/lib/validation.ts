@@ -165,7 +165,47 @@ export const staffCreateSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
   email: z.string().trim().email().toLowerCase(),
   phone: z.string().trim().regex(/^[0-9+\-\s]{10,16}$/),
+  fatherName: z.string().trim().max(100).optional().nullable(),
+  aadharNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9\s-]{12,16}$/, "Aadhar must be 12 digits")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  address: z.string().trim().max(300).optional().nullable(),
   serviceArea: z.string().trim().min(2).max(120),
   vehicleSpecialty: z.enum(["car", "bike", "both"]).default("both"),
   password: z.string().min(8).max(100).optional(),
+});
+
+export const staffUpdateSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  phone: z.string().trim().regex(/^[0-9+\-\s]{10,16}$/),
+  fatherName: z.string().trim().max(100).optional().nullable(),
+  aadharNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9\s-]{12,16}$/, "Aadhar must be 12 digits")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  address: z.string().trim().max(300).optional().nullable(),
+  serviceArea: z.string().trim().min(2).max(120),
+  vehicleSpecialty: z.enum(["car", "bike", "both"]),
+});
+
+export const staffComplaintCreateSchema = z.object({
+  staffId: z.string().min(1),
+  customerId: z.string().optional().nullable(),
+  serviceRequestId: z.string().optional().nullable(),
+  subject: z.string().trim().min(3, "Subject is required").max(120),
+  description: z.string().trim().min(5, "Details are required").max(1000),
+  severity: z.enum(["low", "medium", "high"]).default("medium"),
+});
+
+export const staffComplaintUpdateSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(["open", "investigating", "resolved"]),
+  resolutionNotes: z.string().trim().max(600).optional().nullable(),
 });

@@ -127,11 +127,35 @@ export interface StaffMember {
   full_name: string;
   email: string;
   phone: string;
+  father_name: string | null;
+  aadhar_number: string | null;
+  address: string | null;
   service_area: string;
   vehicle_specialty: "car" | "bike" | "both";
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  in_progress_count?: number;
+  completed_jobs_count?: number;
+  bucket_count?: number;
+  open_complaints_count?: number;
+}
+
+export interface StaffComplaint {
+  id: string;
+  staff_id: string;
+  customer_id: string | null;
+  service_request_id: string | null;
+  subject: string;
+  description: string;
+  severity: "low" | "medium" | "high";
+  status: "open" | "investigating" | "resolved";
+  resolution_notes: string | null;
+  reported_by: string | null;
+  created_at: string;
+  updated_at: string;
+  customer?: Pick<Profile, "id" | "full_name" | "email" | "phone"> | null;
+  booking_code?: string | null;
 }
 
 export interface ServiceAssignment {

@@ -40,18 +40,18 @@ const BENEFITS = [
 
 export function WhatIsShinzoSection() {
   return (
-    <section className="py-24 sm:py-32 bg-[#10051D] relative overflow-hidden">
+    <section className="py-16 sm:py-24 bg-[#F8FAFC] border-t border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          <div className="lg:col-span-5 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <div className="lg:col-span-5 space-y-5">
             <RevealBlock>
-              <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#E000F5]">
+              <span className="text-xs font-mono uppercase tracking-[0.22em] text-[#1D3247] font-semibold">
                 What Is SHINZO?
               </span>
-              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white mt-3 leading-[1.1]">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F1C2A] mt-2 leading-[1.12]">
                 Your Car Deserves More Than an Occasional Wash.
               </h2>
-              <p className="text-purple-100/75 text-base sm:text-lg leading-relaxed mt-5">
+              <p className="text-[#475569] text-base leading-relaxed mt-4">
                 Waiting weeks for a traditional wash lets road grime, tree sap,
                 and hard-water spots dull your vehicle&apos;s finish. SHINZO is a
                 modern doorstep auto-care subscription built for effortless,
@@ -59,8 +59,8 @@ export function WhatIsShinzoSection() {
               </p>
             </RevealBlock>
 
-            <RevealBlock delay={0.12}>
-              <div className="relative aspect-[4/3] rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+            <RevealBlock delay={0.1}>
+              <div className="relative aspect-[4/3] rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-[#0F1C2A]">
                 <Image
                   src="/images/hero-luxury.jpg"
                   alt="Dark luxury vehicle front profile in low-key lighting"
@@ -68,15 +68,13 @@ export function WhatIsShinzoSection() {
                   sizes="(max-width: 1024px) 100vw, 480px"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#10051D] via-transparent to-[#7200E8]/20" />
-                <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-mono uppercase tracking-wider text-[#E000F5]">
-                      Subscription Care
-                    </div>
-                    <div className="font-display font-semibold text-white text-lg">
-                      Consistent · Affordable · Doorstep
-                    </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0F1C2A]/85 via-transparent to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-white/95 backdrop-blur-md">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#1D3247] font-semibold">
+                    Subscription Care
+                  </div>
+                  <div className="font-display font-bold text-[#0F1C2A] text-base">
+                    Consistent · Affordable · Doorstep
                   </div>
                 </div>
               </div>
@@ -85,15 +83,15 @@ export function WhatIsShinzoSection() {
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {BENEFITS.map((item, idx) => (
-              <RevealBlock key={item.title} delay={0.05 * idx}>
-                <div className="h-full p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-[#7200E8]/60 hover:bg-white/[0.05] transition group">
-                  <div className="w-11 h-11 rounded-xl shinzo-gradient flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+              <RevealBlock key={item.title} delay={0.04 * idx}>
+                <div className="h-full p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-[#1D3247]/40 shadow-sm transition">
+                  <div className="w-11 h-11 rounded-xl shinzo-gradient flex items-center justify-center mb-4">
                     <item.icon className="w-5 h-5 text-white" />
                   </div>
-                  <h3 className="font-display text-lg font-semibold text-white mb-2">
+                  <h3 className="font-display text-lg font-bold text-[#0F1C2A] mb-1.5">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-purple-100/70 leading-relaxed">
+                  <p className="text-sm text-[#475569] leading-relaxed">
                     {item.desc}
                   </p>
                 </div>
