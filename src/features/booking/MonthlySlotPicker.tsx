@@ -68,11 +68,12 @@ export function MonthlySlotPicker({
   const [defaultTimeSlot, setDefaultTimeSlot] = useState<string>(TIME_SLOTS[0]);
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [bookedSlots, setBookedSlots] = useState<ScheduledSlot[]>([]);
-  const [loadingAvailability, setLoadingAvailability] = useState(true);
+  const fetchKey = `${excludeRequestId || ""}:${refreshKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loadingAvailability = loadedKey !== fetchKey;
 
   useEffect(() => {
     let active = true;
-    setLoadingAvailability(true);
     const qs = excludeRequestId
       ? `?excludeRequestId=${encodeURIComponent(excludeRequestId)}`
       : "";
@@ -88,12 +89,12 @@ export function MonthlySlotPicker({
         // Keep current state on transient network failure
       })
       .finally(() => {
-        if (active) setLoadingAvailability(false);
+        if (active) setLoadedKey(fetchKey);
       });
     return () => {
       active = false;
     };
-  }, [excludeRequestId, refreshKey]);
+  }, [excludeRequestId, refreshKey, fetchKey]);
 
   const bookedSet = useMemo(() => {
     const set = new Set<string>();

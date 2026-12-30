@@ -34,15 +34,15 @@ export const profileUpdateSchema = z.object({
 
 export const vehicleSchema = z.object({
   vehicleType: z.enum(["car", "bike"]),
-  brand: z.string().trim().min(1, "Brand is required").max(60),
-  model: z.string().trim().min(1, "Model is required").max(80),
+  brand: z.string().trim().max(60).optional().default(""),
+  model: z.string().trim().max(80).optional().default(""),
   registrationNumber: z
     .string()
     .trim()
     .min(4, "Registration number is required")
     .max(20)
     .transform((v) => v.toUpperCase()),
-  color: z.string().trim().min(2, "Color is required").max(40),
+  color: z.string().trim().max(40).optional().default(""),
   imageUrl: z.string().trim().optional().nullable(),
 });
 
@@ -66,6 +66,23 @@ export const TIME_SLOTS = [
   "05:30 PM – 07:00 PM",
 ] as const;
 
+export const scheduledSlotSchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid slot date"),
+  timeSlot: z.string().min(3, "Please choose a time slot"),
+});
+
+export const scheduledSlotsUpdateSchema = z.object({
+  scheduledSlots: z
+    .array(scheduledSlotSchema)
+    .length(12, "Please select exactly 12 slots for the month")
+    .refine(
+      (slots) => new Set(slots.map((s) => s.date)).size === slots.length,
+      "Each selected slot must be on a different date"
+    ),
+});
+
 export const bookingCreateSchema = z.object({
   planId: z.string().min(1, "Please select a subscription plan"),
   serviceType: z.enum(["car_care", "bike_care", "combo"]),
@@ -82,6 +99,16 @@ export const bookingCreateSchema = z.object({
       return selected >= today;
     }, "Preferred date cannot be in the past"),
   timeSlot: z.string().min(3, "Please choose a time slot"),
+  scheduledSlots: z
+    .array(scheduledSlotSchema)
+    .optional()
+    .refine(
+      (slots) =>
+        !slots ||
+        (slots.length === 12 &&
+          new Set(slots.map((s) => s.date)).size === slots.length),
+      "Please select exactly 12 unique dates for the month"
+    ),
   specialInstructions: z.string().trim().max(500).optional().nullable(),
   offerCode: z.string().trim().max(40).optional().nullable(),
   requestSubscription: z.boolean().optional().default(true),

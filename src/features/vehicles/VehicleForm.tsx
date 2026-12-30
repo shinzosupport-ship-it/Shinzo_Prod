@@ -80,35 +80,58 @@ export function VehicleForm({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        {(["car", "bike"] as const).map((t) => {
-          const active = form.vehicleType === t;
-          const Icon = t === "car" ? Car : Bike;
-          return (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setForm((p) => ({ ...p, vehicleType: t }))}
-              className={`min-h-[46px] flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-semibold transition ${
-                active
-                  ? "shinzo-gradient border-[#1D3247] text-white"
-                  : "bg-white border-slate-200 text-[#475569] hover:border-slate-200"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {t === "car" ? "Car" : "Bike"}
-            </button>
-          );
-        })}
+      <div>
+        <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+          Registration Number *
+        </label>
+        <input
+          required
+          type="text"
+          value={form.registrationNumber}
+          onChange={(e) =>
+            setForm((p) => ({
+              ...p,
+              registrationNumber: e.target.value.toUpperCase(),
+            }))
+          }
+          placeholder="KA01AB1234"
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm font-mono uppercase text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+          Vehicle Type *
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          {(["car", "bike"] as const).map((t) => {
+            const active = form.vehicleType === t;
+            const Icon = t === "car" ? Car : Bike;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, vehicleType: t }))}
+                className={`min-h-[46px] flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-semibold transition ${
+                  active
+                    ? "shinzo-gradient border-[#1D3247] text-white"
+                    : "bg-white border-slate-200 text-[#475569] hover:border-slate-200"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {t === "car" ? "Car" : "Bike"}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-            Brand *
+            Brand (Optional)
           </label>
           <input
-            required
             type="text"
             value={form.brand}
             onChange={(e) => setForm((p) => ({ ...p, brand: e.target.value }))}
@@ -122,10 +145,9 @@ export function VehicleForm({
         </div>
         <div>
           <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-            Model *
+            Model (Optional)
           </label>
           <input
-            required
             type="text"
             value={form.model}
             onChange={(e) => setForm((p) => ({ ...p, model: e.target.value }))}
@@ -137,38 +159,17 @@ export function VehicleForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-            Registration Number *
-          </label>
-          <input
-            required
-            type="text"
-            value={form.registrationNumber}
-            onChange={(e) =>
-              setForm((p) => ({
-                ...p,
-                registrationNumber: e.target.value.toUpperCase(),
-              }))
-            }
-            placeholder="KA01AB1234"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm font-mono uppercase text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-            Colour *
-          </label>
-          <input
-            required
-            type="text"
-            value={form.color}
-            onChange={(e) => setForm((p) => ({ ...p, color: e.target.value }))}
-            placeholder="Midnight Black"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
-          />
-        </div>
+      <div>
+        <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+          Colour (Optional)
+        </label>
+        <input
+          type="text"
+          value={form.color}
+          onChange={(e) => setForm((p) => ({ ...p, color: e.target.value }))}
+          placeholder="Midnight Black"
+          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
+        />
       </div>
 
       <div>
