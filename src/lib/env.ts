@@ -1,6 +1,13 @@
+export function isPostgresConfigured(): boolean {
+  const mode = process.env.SHINZO_DB_MODE ?? "auto";
+  if (mode === "sqlite" || mode === "supabase") return false;
+  return Boolean(process.env.DATABASE_URL);
+}
+
 export function isSupabaseConfigured(): boolean {
   const mode = process.env.SHINZO_DB_MODE ?? "auto";
-  if (mode === "sqlite") return false;
+  if (mode === "sqlite" || mode === "postgres") return false;
+  if (mode === "auto" && process.env.DATABASE_URL) return false;
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY

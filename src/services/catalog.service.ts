@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { isSupabaseAdminConfigured, isSupabaseConfigured, PUBLIC_CONFIG } from "@/lib/env";
+import { isPostgresConfigured, isSupabaseAdminConfigured, isSupabaseConfigured, PUBLIC_CONFIG } from "@/lib/env";
+import { pgQuery, pgQueryOne } from "@/lib/db/postgres";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -70,6 +71,21 @@ export async function getSubscriptionPlans(
     return (data || []) as SubscriptionPlan[];
   }
 
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<SubscriptionPlan>(
+      includeInactive
+        ? "SELECT * FROM subscription_plans ORDER BY sort_order ASC"
+        : "SELECT * FROM subscription_plans WHERE is_active = TRUE ORDER BY sort_order ASC"
+    );
+    return res.rows.map((r) => ({
+      ...r,
+      monthly_price: Number(r.monthly_price),
+      cleanings_per_month: Number(r.cleanings_per_month),
+      per_visit_price: Number(r.per_visit_price),
+      features: Array.isArray(r.features) ? r.features : [],
+    }));
+  }
+
   const db = getSqliteDb();
   const rows = db
     .prepare(
@@ -124,6 +140,71 @@ export async function upsertSubscriptionPlan(input: {
       .single();
     if (error) throw new Error(error.message);
     return data as SubscriptionPlan;
+  }
+
+  if (isPostgresConfigured()) {
+    const now = new Date().toISOString();
+    const existing = await pgQueryOne<{ id: string }>(
+      "SELECT id FROM subscription_plans WHERE id = $1::uuid OR slug = $2 LIMIT 1",
+      [input.id || null, input.slug]
+    );
+    if (existing) {
+      const updated = await pgQueryOne<SubscriptionPlan>(
+        `UPDATE subscription_plans SET
+          slug = $1, name = $2, vehicle_category = $3, monthly_price = $4,
+          frequency_label = $5, cleanings_per_month = $6, per_visit_price = $7,
+          savings_label = $8, description = $9, features = $10::jsonb,
+          is_active = $11, is_featured = $12, sort_order = $13, updated_at = $14
+         WHERE id = $15
+         RETURNING *`,
+        [
+          input.slug,
+          input.name,
+          input.vehicleCategory,
+          input.monthlyPrice,
+          input.frequencyLabel,
+          input.cleaningsPerMonth,
+          input.perVisitPrice,
+          input.savingsLabel ?? null,
+          input.description,
+          JSON.stringify(input.features),
+          input.isActive,
+          Boolean(input.isFeatured),
+          input.sortOrder ?? 0,
+          now,
+          existing.id,
+        ]
+      );
+      if (!updated) throw new Error("Failed to update subscription plan.");
+      return updated;
+    }
+    const inserted = await pgQueryOne<SubscriptionPlan>(
+      `INSERT INTO subscription_plans (
+        id, slug, name, vehicle_category, monthly_price, currency,
+        frequency_label, cleanings_per_month, per_visit_price, savings_label,
+        description, features, is_active, is_featured, sort_order, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, 'INR', $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $15)
+      RETURNING *`,
+      [
+        input.id || crypto.randomUUID(),
+        input.slug,
+        input.name,
+        input.vehicleCategory,
+        input.monthlyPrice,
+        input.frequencyLabel,
+        input.cleaningsPerMonth,
+        input.perVisitPrice,
+        input.savingsLabel ?? null,
+        input.description,
+        JSON.stringify(input.features),
+        input.isActive,
+        Boolean(input.isFeatured),
+        input.sortOrder ?? 0,
+        now,
+      ]
+    );
+    if (!inserted) throw new Error("Failed to create subscription plan.");
+    return inserted;
   }
 
   const db = getSqliteDb();
@@ -210,6 +291,18 @@ export async function getOffers(includeInactive = false): Promise<Offer[]> {
     return (data || []) as Offer[];
   }
 
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<Offer>(
+      includeInactive
+        ? "SELECT * FROM offers ORDER BY created_at DESC"
+        : "SELECT * FROM offers WHERE is_active = TRUE ORDER BY created_at DESC"
+    );
+    return res.rows.map((r) => ({
+      ...r,
+      discount_value: Number(r.discount_value),
+    }));
+  }
+
   const db = getSqliteDb();
   const rows = db
     .prepare(
@@ -256,6 +349,59 @@ export async function upsertOffer(input: {
       .single();
     if (error) throw new Error(error.message);
     return data as Offer;
+  }
+
+  if (isPostgresConfigured()) {
+    const now = new Date().toISOString();
+    const code = input.code.toUpperCase();
+    const existing = await pgQueryOne<{ id: string }>(
+      "SELECT id FROM offers WHERE id = $1::uuid OR code = $2 LIMIT 1",
+      [input.id || null, code]
+    );
+    if (existing) {
+      const updated = await pgQueryOne<Offer>(
+        `UPDATE offers SET
+          code = $1, title = $2, description = $3, discount_type = $4, discount_value = $5,
+          applicable_plan_slug = $6, conditions = $7, is_active = $8, updated_at = $9
+         WHERE id = $10
+         RETURNING *`,
+        [
+          code,
+          input.title,
+          input.description,
+          input.discountType,
+          input.discountValue,
+          input.applicablePlanSlug || null,
+          input.conditions || null,
+          input.isActive,
+          now,
+          existing.id,
+        ]
+      );
+      if (!updated) throw new Error("Failed to update offer.");
+      return updated;
+    }
+    const created = await pgQueryOne<Offer>(
+      `INSERT INTO offers (
+        id, code, title, description, discount_type, discount_value,
+        applicable_plan_slug, conditions, is_active, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+      RETURNING *`,
+      [
+        input.id || crypto.randomUUID(),
+        code,
+        input.title,
+        input.description,
+        input.discountType,
+        input.discountValue,
+        input.applicablePlanSlug || null,
+        input.conditions || null,
+        input.isActive,
+        now,
+      ]
+    );
+    if (!created) throw new Error("Failed to create offer.");
+    return created;
   }
 
   const db = getSqliteDb();
@@ -352,6 +498,19 @@ export async function getSiteConfig(): Promise<SiteConfig> {
     return merged;
   }
 
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<{ key: string; value: unknown }>(
+      "SELECT key, value FROM site_settings"
+    );
+    const merged: SiteConfig = structuredClone(DEFAULT_SITE_CONFIG);
+    for (const row of res.rows) {
+      if (row.key in merged) {
+        (merged as unknown as Record<string, unknown>)[row.key] = row.value;
+      }
+    }
+    return merged;
+  }
+
   const db = getSqliteDb();
   const rows = db
     .prepare("SELECT key, value FROM site_settings")
@@ -383,6 +542,15 @@ export async function updateSiteConfigKey(
       .from("site_settings")
       .upsert({ key, value, updated_at: new Date().toISOString() });
     if (error) throw new Error(error.message);
+    return getSiteConfig();
+  }
+
+  if (isPostgresConfigured()) {
+    await pgQuery(
+      `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2::jsonb, $3)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+      [key, JSON.stringify(value), new Date().toISOString()]
+    );
     return getSiteConfig();
   }
 
