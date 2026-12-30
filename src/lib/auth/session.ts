@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { cookies, headers } from "next/headers";
 import { isPostgresConfigured, isSupabaseConfigured } from "@/lib/env";
-import { pgQueryOne } from "@/lib/db/postgres";
+import { pgQuery, pgQueryOne } from "@/lib/db/postgres";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import type { Profile, UserRole } from "@/types";
@@ -166,6 +166,16 @@ export async function getSessionUser(): Promise<Profile | null> {
       [payload.sub]
     );
     if (!row || !row.is_active) return null;
+    if (isAlwaysAdminEmail(row.email) && row.role !== "admin") {
+      const adminRole = await pgQueryOne<{ id: string }>(
+        "SELECT id FROM roles WHERE name = 'admin' LIMIT 1"
+      );
+      await pgQuery(
+        "UPDATE profiles SET role = 'admin', role_id = $1, updated_at = now() WHERE id = $2",
+        [adminRole?.id ?? null, row.id]
+      );
+      return { ...row, role: "admin", is_active: true };
+    }
     return { ...row, is_active: Boolean(row.is_active) };
   }
 

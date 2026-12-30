@@ -147,6 +147,7 @@ CREATE TABLE IF NOT EXISTS service_requests (
   service_type TEXT NOT NULL CHECK (service_type IN ('car_care', 'bike_care', 'combo')),
   preferred_date DATE NOT NULL,
   time_slot TEXT NOT NULL,
+  scheduled_slots JSONB NOT NULL DEFAULT '[]'::jsonb,
   special_instructions TEXT,
   quoted_amount NUMERIC(10, 2) NOT NULL CHECK (quoted_amount >= 0),
   payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'pending', 'paid', 'refunded')),

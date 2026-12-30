@@ -69,17 +69,19 @@ export async function registerCustomer(input: {
 
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
+    const targetRole = isAlwaysAdminEmail(email) ? "admin" : "customer";
     const created = await pgTransaction(async (client) => {
       const roleRes = await client.query<{ id: string }>(
-        "SELECT id FROM roles WHERE name = 'customer' LIMIT 1"
+        "SELECT id FROM roles WHERE name = $1 LIMIT 1",
+        [targetRole]
       );
       const roleId = roleRes.rows[0]?.id ?? null;
 
       const profRes = await client.query<Profile>(
         `INSERT INTO profiles (id, role_id, role, full_name, email, phone, is_active, created_at, updated_at)
-         VALUES ($1, $2, 'customer', $3, $4, $5, TRUE, $6, $6)
+         VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $7)
          RETURNING *`,
-        [userId, roleId, input.fullName.trim(), email, input.phone.trim(), now]
+        [userId, roleId, targetRole, input.fullName.trim(), email, input.phone.trim(), now]
       );
 
       await client.query(
@@ -96,7 +98,7 @@ export async function registerCustomer(input: {
       return profRes.rows[0];
     });
 
-    await setLocalSessionCookie(userId, "customer");
+    await setLocalSessionCookie(userId, targetRole);
     return { user: { ...created, is_active: Boolean(created.is_active) } };
   }
 
@@ -108,21 +110,19 @@ export async function registerCustomer(input: {
     throw new Error("An account with this email already exists.");
   }
 
-  const targetRole = isAlwaysAdminEmail(email) ? "admin" : "customer";
   const roleRow = db
-    .prepare("SELECT id FROM roles WHERE name = ?")
-    .get(targetRole) as { id: string } | undefined;
+    .prepare("SELECT id FROM roles WHERE name = 'customer'")
+    .get() as { id: string } | undefined;
   const userId = crypto.randomUUID();
   const now = new Date().toISOString();
 
   const insertTx = db.transaction(() => {
     db.prepare(
       `INSERT INTO profiles (id, role_id, role, full_name, email, phone, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`
+       VALUES (?, ?, 'customer', ?, ?, ?, 1, ?, ?)`
     ).run(
       userId,
       roleRow?.id ?? null,
-      targetRole,
       input.fullName.trim(),
       email,
       input.phone.trim(),
@@ -141,7 +141,7 @@ export async function registerCustomer(input: {
   });
 
   insertTx();
-  await setLocalSessionCookie(userId, targetRole);
+  await setLocalSessionCookie(userId, "customer");
 
   const created = db
     .prepare("SELECT * FROM profiles WHERE id = ?")
@@ -179,9 +179,6 @@ export async function loginWithEmailPassword(input: {
       await supabase.auth.signOut();
       throw new Error("Your account has been deactivated. Please contact SHINZO support.");
     }
-    if (isAlwaysAdminEmail(profile.email) && profile.role !== "admin") {
-      return { ...(profile as Profile), role: "admin" };
-    }
     return profile as Profile;
   }
 
@@ -202,6 +199,16 @@ export async function loginWithEmailPassword(input: {
     );
     if (!pwdRow || !verifyPassword(input.password, pwdRow.password_hash)) {
       throw new Error("Invalid email or password.");
+    }
+    if (isAlwaysAdminEmail(row.email) && row.role !== "admin") {
+      const adminRole = await pgQueryOne<{ id: string }>(
+        "SELECT id FROM roles WHERE name = 'admin' LIMIT 1"
+      );
+      await pgQueryOne(
+        "UPDATE profiles SET role = 'admin', role_id = $1, updated_at = $2 WHERE id = $3",
+        [adminRole?.id ?? null, new Date().toISOString(), row.id]
+      );
+      row.role = "admin";
     }
     await setLocalSessionCookie(row.id, row.role);
     return { ...row, is_active: Boolean(row.is_active) };
@@ -226,16 +233,6 @@ export async function loginWithEmailPassword(input: {
 
   if (!pwdRow || !verifyPassword(input.password, pwdRow.password_hash)) {
     throw new Error("Invalid email or password.");
-  }
-
-  if (isAlwaysAdminEmail(row.email) && row.role !== "admin") {
-    const adminRole = db
-      .prepare("SELECT id FROM roles WHERE name = 'admin'")
-      .get() as { id: string } | undefined;
-    db.prepare(
-      "UPDATE profiles SET role = 'admin', role_id = ?, updated_at = ? WHERE id = ?"
-    ).run(adminRole?.id ?? null, new Date().toISOString(), row.id);
-    row.role = "admin";
   }
 
   await setLocalSessionCookie(row.id, row.role);
@@ -413,9 +410,20 @@ export async function findOrCreateGoogleUser(input: {
           [input.avatarUrl, new Date().toISOString(), existing.id]
         );
       }
-      await setLocalSessionCookie(existing.id, existing.role);
+      const effectiveRole = isAlwaysAdminEmail(email) ? "admin" : existing.role;
+      if (effectiveRole !== existing.role) {
+        const adminRole = await pgQueryOne<{ id: string }>(
+          "SELECT id FROM roles WHERE name = 'admin' LIMIT 1"
+        );
+        await pgQueryOne(
+          "UPDATE profiles SET role = 'admin', role_id = $1, updated_at = $2 WHERE id = $3",
+          [adminRole?.id ?? null, new Date().toISOString(), existing.id]
+        );
+      }
+      await setLocalSessionCookie(existing.id, effectiveRole);
       return {
         ...existing,
+        role: effectiveRole,
         avatar_url: existing.avatar_url || input.avatarUrl || null,
         is_active: true,
       };
@@ -423,18 +431,21 @@ export async function findOrCreateGoogleUser(input: {
 
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
+    const targetRole = isAlwaysAdminEmail(email) ? "admin" : "customer";
     const created = await pgTransaction(async (client) => {
       const roleRes = await client.query<{ id: string }>(
-        "SELECT id FROM roles WHERE name = 'customer' LIMIT 1"
+        "SELECT id FROM roles WHERE name = $1 LIMIT 1",
+        [targetRole]
       );
       const roleId = roleRes.rows[0]?.id ?? null;
       const profRes = await client.query<Profile>(
         `INSERT INTO profiles (id, role_id, role, full_name, email, phone, avatar_url, is_active, created_at, updated_at)
-         VALUES ($1, $2, 'customer', $3, $4, '', $5, TRUE, $6, $6)
+         VALUES ($1, $2, $3, $4, $5, '', $6, TRUE, $7, $7)
          RETURNING *`,
         [
           userId,
           roleId,
+          targetRole,
           input.fullName.trim() || email.split("@")[0],
           email,
           input.avatarUrl || null,
@@ -449,7 +460,7 @@ export async function findOrCreateGoogleUser(input: {
       return profRes.rows[0];
     });
 
-    await setLocalSessionCookie(userId, "customer");
+    await setLocalSessionCookie(userId, targetRole);
     return { ...created, is_active: Boolean(created.is_active) };
   }
 
@@ -469,39 +480,27 @@ export async function findOrCreateGoogleUser(input: {
         existing.id
       );
     }
-    const effectiveRole = isAlwaysAdminEmail(email) ? "admin" : existing.role;
-    if (effectiveRole !== existing.role) {
-      const adminRole = db
-        .prepare("SELECT id FROM roles WHERE name = 'admin'")
-        .get() as { id: string } | undefined;
-      db.prepare(
-        "UPDATE profiles SET role = 'admin', role_id = ?, updated_at = ? WHERE id = ?"
-      ).run(adminRole?.id ?? null, new Date().toISOString(), existing.id);
-    }
-    await setLocalSessionCookie(existing.id, effectiveRole);
+    await setLocalSessionCookie(existing.id, existing.role);
     return {
       ...existing,
-      role: effectiveRole,
       avatar_url: existing.avatar_url || input.avatarUrl || null,
       is_active: true,
     };
   }
 
-  const targetRole = isAlwaysAdminEmail(email) ? "admin" : "customer";
   const roleRow = db
-    .prepare("SELECT id FROM roles WHERE name = ?")
-    .get(targetRole) as { id: string } | undefined;
+    .prepare("SELECT id FROM roles WHERE name = 'customer'")
+    .get() as { id: string } | undefined;
   const userId = crypto.randomUUID();
   const now = new Date().toISOString();
 
   db.transaction(() => {
     db.prepare(
       `INSERT INTO profiles (id, role_id, role, full_name, email, phone, avatar_url, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, '', ?, 1, ?, ?)`
+       VALUES (?, ?, 'customer', ?, ?, '', ?, 1, ?, ?)`
     ).run(
       userId,
       roleRow?.id ?? null,
-      targetRole,
       input.fullName.trim() || email.split("@")[0],
       email,
       input.avatarUrl || null,
@@ -515,7 +514,7 @@ export async function findOrCreateGoogleUser(input: {
     ).run(crypto.randomUUID(), userId, now);
   })();
 
-  await setLocalSessionCookie(userId, targetRole);
+  await setLocalSessionCookie(userId, "customer");
   const created = db
     .prepare("SELECT * FROM profiles WHERE id = ?")
     .get(userId) as Omit<Profile, "is_active"> & { is_active: number };
