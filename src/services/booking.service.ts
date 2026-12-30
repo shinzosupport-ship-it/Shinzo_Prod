@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
+import { isPostgresConfigured, isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
+import { pgQuery, pgQueryOne, pgTransaction } from "@/lib/db/postgres";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -22,6 +23,27 @@ function generateBookingCode(): string {
   const datePart = new Date().toISOString().slice(2, 10).replace(/-/g, "");
   return `SHZ-${datePart}-${random}`;
 }
+
+const PG_HYDRATED_REQUEST_SELECT = `
+  SELECT sr.*,
+         jsonb_build_object('id', p.id, 'full_name', p.full_name, 'email', p.email, 'phone', p.phone) as customer,
+         to_jsonb(sp.*) as plan,
+         to_jsonb(v.*) as vehicle,
+         to_jsonb(ca.*) as address,
+         (
+           SELECT to_jsonb(sa.*) || jsonb_build_object('staff', to_jsonb(st.*))
+           FROM service_assignments sa
+           JOIN staff st ON st.id = sa.staff_id
+           WHERE sa.service_request_id = sr.id AND sa.status != 'reassigned'
+           ORDER BY sa.assigned_at DESC
+           LIMIT 1
+         ) as assignment
+  FROM service_requests sr
+  LEFT JOIN profiles p ON p.id = sr.user_id
+  LEFT JOIN subscription_plans sp ON sp.id = sr.plan_id
+  LEFT JOIN vehicles v ON v.id = sr.vehicle_id
+  LEFT JOIN customer_addresses ca ON ca.id = sr.address_id
+`;
 
 function hydrateSqliteRequest(
   db: ReturnType<typeof getSqliteDb>,
@@ -131,14 +153,7 @@ function hydrateSqliteRequest(
     service_type: row.service_type as ServiceRequest["service_type"],
     preferred_date: String(row.preferred_date),
     time_slot: String(row.time_slot),
-    scheduled_slots: (() => {
-      try {
-        const parsed = JSON.parse(String(row.scheduled_slots || "[]"));
-        return Array.isArray(parsed) ? (parsed as ScheduledSlot[]) : [];
-      } catch {
-        return [];
-      }
-    })(),
+    scheduled_slots: extractSlotsFromRow(row),
     special_instructions: row.special_instructions
       ? String(row.special_instructions)
       : null,
@@ -193,6 +208,19 @@ function computeQuotedPrice(
   return amount;
 }
 
+let pgScheduledSlotsVerified = false;
+
+async function ensurePgScheduledSlots(
+  queryFn?: (sql: string, params?: unknown[]) => Promise<unknown>
+) {
+  if (pgScheduledSlotsVerified) return;
+  const run = queryFn ?? pgQuery;
+  await run(
+    "ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS scheduled_slots JSONB NOT NULL DEFAULT '[]'::jsonb"
+  );
+  pgScheduledSlotsVerified = true;
+}
+
 function extractSlotsFromRow(row: {
   preferred_date?: unknown;
   time_slot?: unknown;
@@ -227,6 +255,44 @@ function extractSlotsFromRow(row: {
   return [];
 }
 
+function normalizeRegNumber(reg: string): string {
+  return reg.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function assertNoSlotConflicts(
+  takenSet: Set<string>,
+  requestedSlots: ScheduledSlot[]
+) {
+  for (const slot of requestedSlots) {
+    if (takenSet.has(`${slot.date}|${slot.timeSlot}`)) {
+      throw new Error(
+        `Slot ${slot.date} (${slot.timeSlot}) is already booked by another customer. Please choose a different date or time slot.`
+      );
+    }
+  }
+}
+
+function assertLockedSlotsUnchanged(
+  existingSlots: ScheduledSlot[],
+  requestedSlots: ScheduledSlot[]
+) {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const existingLocked = existingSlots.filter((s) => s.date <= todayIso);
+  const requestedLocked = requestedSlots.filter((s) => s.date <= todayIso);
+
+  const existingMap = new Map(existingLocked.map((s) => [s.date, s.timeSlot]));
+  const requestedMap = new Map(requestedLocked.map((s) => [s.date, s.timeSlot]));
+
+  if (existingMap.size !== requestedMap.size) {
+    throw new Error("You cannot add, remove, or modify today's or past slots.");
+  }
+  for (const [date, timeSlot] of existingMap.entries()) {
+    if (requestedMap.get(date) !== timeSlot) {
+      throw new Error("You cannot add, remove, or modify today's or past slots.");
+    }
+  }
+}
+
 function getSqliteBookedSlotSet(
   db: ReturnType<typeof getSqliteDb>,
   excludeRequestId?: string
@@ -252,23 +318,6 @@ function getSqliteBookedSlotSet(
   return taken;
 }
 
-function normalizeRegNumber(reg: string): string {
-  return reg.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-}
-
-function assertNoSlotConflicts(
-  takenSet: Set<string>,
-  requestedSlots: ScheduledSlot[]
-) {
-  for (const slot of requestedSlots) {
-    if (takenSet.has(`${slot.date}|${slot.timeSlot}`)) {
-      throw new Error(
-        `Slot ${slot.date} (${slot.timeSlot}) is already booked by another customer. Please choose a different date or time slot.`
-      );
-    }
-  }
-}
-
 export async function getBookedSlots(
   excludeRequestId?: string
 ): Promise<ScheduledSlot[]> {
@@ -288,6 +337,26 @@ export async function getBookedSlots(
 
     const unique = new Map<string, ScheduledSlot>();
     for (const row of data || []) {
+      for (const slot of extractSlotsFromRow(row)) {
+        unique.set(`${slot.date}|${slot.timeSlot}`, slot);
+      }
+    }
+    return Array.from(unique.values());
+  }
+
+  if (isPostgresConfigured()) {
+    await ensurePgScheduledSlots();
+    const res = excludeRequestId
+      ? await pgQuery<Record<string, unknown>>(
+          "SELECT preferred_date, time_slot, scheduled_slots FROM service_requests WHERE status != 'Cancelled' AND id != $1",
+          [excludeRequestId]
+        )
+      : await pgQuery<Record<string, unknown>>(
+          "SELECT preferred_date, time_slot, scheduled_slots FROM service_requests WHERE status != 'Cancelled'"
+        );
+
+    const unique = new Map<string, ScheduledSlot>();
+    for (const row of res.rows) {
       for (const slot of extractSlotsFromRow(row)) {
         unique.set(`${slot.date}|${slot.timeSlot}`, slot);
       }
@@ -320,7 +389,6 @@ export async function createServiceBooking(
   }
 ): Promise<ServiceRequest> {
   const bookingCode = generateBookingCode();
-
   const normalizedSlots: ScheduledSlot[] =
     input.scheduledSlots && input.scheduledSlots.length > 0
       ? [...input.scheduledSlots].sort((a, b) => a.date.localeCompare(b.date))
@@ -357,7 +425,7 @@ export async function createServiceBooking(
     if (!vehicle) throw new Error("Selected vehicle does not belong to your account.");
     if (!address) throw new Error("Selected address does not belong to your account.");
 
-    // Prevent booking the same vehicle registration number twice while an active booking exists
+    // Prevent duplicate active booking for same vehicle registration number
     const targetReg = normalizeRegNumber(String(vehicle.registration_number || ""));
     if (targetReg) {
       const checkClient = isSupabaseAdminConfigured()
@@ -379,7 +447,6 @@ export async function createServiceBooking(
       }
     }
 
-    // Ensure requested slots are not already booked by any other active booking
     const booked = await getBookedSlots();
     const takenSet = new Set(booked.map((s) => `${s.date}|${s.timeSlot}`));
     assertNoSlotConflicts(takenSet, normalizedSlots);
@@ -462,6 +529,157 @@ export async function createServiceBooking(
     return created as ServiceRequest;
   }
 
+  if (isPostgresConfigured()) {
+    const plan = await pgQueryOne<{ id: string; slug: string; monthly_price: number }>(
+      "SELECT id, slug, monthly_price FROM subscription_plans WHERE id = $1 AND is_active = TRUE LIMIT 1",
+      [input.planId]
+    );
+    if (!plan) throw new Error("Selected subscription plan is unavailable.");
+
+    const vehicle = await pgQueryOne<Vehicle>(
+      "SELECT * FROM vehicles WHERE id = $1 AND user_id = $2 LIMIT 1",
+      [input.vehicleId, userId]
+    );
+    if (!vehicle) throw new Error("Selected vehicle does not belong to your account.");
+
+    const address = await pgQueryOne<CustomerAddress>(
+      "SELECT * FROM customer_addresses WHERE id = $1 AND user_id = $2 LIMIT 1",
+      [input.addressId, userId]
+    );
+    if (!address) throw new Error("Selected address does not belong to your account.");
+
+    const appliedOffer = input.offerCode
+      ? await pgQueryOne<Offer>(
+          "SELECT * FROM offers WHERE code = $1 AND is_active = TRUE LIMIT 1",
+          [input.offerCode.trim().toUpperCase()]
+        )
+      : null;
+
+    const quotedAmount = computeQuotedPrice(plan, appliedOffer);
+    const requestId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    await ensurePgScheduledSlots();
+
+    await pgTransaction(async (client) => {
+      // Prevent booking the same vehicle registration number twice while active
+      const targetReg = normalizeRegNumber(vehicle.registration_number);
+      if (targetReg) {
+        const activeVehRes = await client.query<{
+          booking_code: string;
+          registration_number: string;
+        }>(
+          `SELECT sr.booking_code, v.registration_number
+           FROM service_requests sr
+           JOIN vehicles v ON v.id = sr.vehicle_id
+           WHERE sr.status NOT IN ('Cancelled', 'Completed')`
+        );
+        const duplicate = activeVehRes.rows.find(
+          (row) => normalizeRegNumber(row.registration_number) === targetReg
+        );
+        if (duplicate) {
+          throw new Error(
+            `Vehicle ${vehicle.registration_number} already has an active booking (${duplicate.booking_code}). You cannot book the same vehicle number twice.`
+          );
+        }
+      }
+
+      // Race-safe global slot conflict check inside Postgres transaction
+      const takenRes = await client.query<Record<string, unknown>>(
+        `SELECT preferred_date, time_slot, scheduled_slots
+         FROM service_requests
+         WHERE status != 'Cancelled'`
+      );
+      const takenSet = new Set<string>();
+      for (const row of takenRes.rows) {
+        for (const slot of extractSlotsFromRow(row)) {
+          takenSet.add(`${slot.date}|${slot.timeSlot}`);
+        }
+      }
+      assertNoSlotConflicts(takenSet, normalizedSlots);
+
+      let subscriptionId: string | null = null;
+      if (input.requestSubscription !== false) {
+        subscriptionId = crypto.randomUUID();
+        await client.query(
+          `INSERT INTO customer_subscriptions (
+            id, user_id, plan_id, vehicle_id, secondary_vehicle_id, address_id,
+            offer_id, status, monthly_amount, created_at, updated_at
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending_payment', $8, $9, $9)`,
+          [
+            subscriptionId,
+            userId,
+            plan.id,
+            vehicle.id,
+            input.secondaryVehicleId || null,
+            address.id,
+            appliedOffer?.id ?? null,
+            quotedAmount,
+            now,
+          ]
+        );
+      }
+
+      await client.query(
+        `INSERT INTO service_requests (
+          id, booking_code, user_id, subscription_id, plan_id, vehicle_id, address_id,
+          service_type, preferred_date, time_slot, scheduled_slots, special_instructions, quoted_amount,
+          payment_status, status, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, 'unpaid', 'Pending', $14, $14)`,
+        [
+          requestId,
+          bookingCode,
+          userId,
+          subscriptionId,
+          plan.id,
+          vehicle.id,
+          address.id,
+          input.serviceType,
+          primaryDate,
+          primarySlot,
+          JSON.stringify(normalizedSlots),
+          input.specialInstructions || null,
+          quotedAmount,
+          now,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO service_history (
+          id, service_request_id, user_id, vehicle_id, action, previous_status, new_status, notes, performed_by, created_at
+        ) VALUES ($1, $2, $3, $4, 'Booking Requested', NULL, 'Pending', $5, $6, $7)`,
+        [
+          crypto.randomUUID(),
+          requestId,
+          userId,
+          vehicle.id,
+          `Request ${bookingCode} submitted for ${input.preferredDate} (${input.timeSlot}). Payment pending verification.`,
+          userId,
+          now,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO notifications (id, user_id, title, message, type, link, created_at)
+         VALUES ($1, $2, $3, $4, 'booking', '/dashboard', $5)`,
+        [
+          crypto.randomUUID(),
+          userId,
+          `Booking ${bookingCode} Received`,
+          `Your doorstep service request for ${input.preferredDate} is Pending confirmation.`,
+          now,
+        ]
+      );
+    });
+
+    const created = await pgQueryOne<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.id = $1`,
+      [requestId]
+    );
+    if (!created) throw new Error("Failed to load created booking.");
+    return created;
+  }
+
   const db = getSqliteDb();
   const planRow = db
     .prepare(
@@ -508,7 +726,7 @@ export async function createServiceBooking(
   let subscriptionId: string | null = null;
 
   db.transaction(() => {
-    // Prevent booking the same vehicle registration number twice while an active booking exists
+    // Prevent booking the same vehicle registration number twice while active
     const targetReg = normalizeRegNumber(vehicle.registration_number);
     if (targetReg) {
       const activeRows = db
@@ -529,7 +747,7 @@ export async function createServiceBooking(
       }
     }
 
-    // Race-safe check inside transaction so two users cannot double-book the same slot
+    // Race-safe global slot conflict check inside transaction
     const takenSet = getSqliteBookedSlotSet(db);
     assertNoSlotConflicts(takenSet, normalizedSlots);
 
@@ -631,6 +849,14 @@ export async function getUserServiceRequests(
     })) as ServiceRequest[];
   }
 
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.user_id = $1 ORDER BY sr.created_at DESC`,
+      [userId]
+    );
+    return res.rows;
+  }
+
   const db = getSqliteDb();
   const rows = db
     .prepare(
@@ -652,6 +878,14 @@ export async function getUserServiceHistory(
       .order("created_at", { ascending: false })
       .limit(50);
     return (data || []) as ServiceHistoryEntry[];
+  }
+
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<ServiceHistoryEntry>(
+      "SELECT * FROM service_history WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+      [userId]
+    );
+    return res.rows;
   }
 
   const db = getSqliteDb();
@@ -726,6 +960,82 @@ export async function applyCustomerBookingAction(
     return updated as ServiceRequest;
   }
 
+  if (isPostgresConfigured()) {
+    const existing = await pgQueryOne<{
+      id: string;
+      status: string;
+      vehicle_id: string;
+    }>(
+      "SELECT id, status, vehicle_id FROM service_requests WHERE id = $1 AND user_id = $2 LIMIT 1",
+      [requestId, userId]
+    );
+    if (!existing) throw new Error("Service request not found.");
+    if (["Completed", "Cancelled"].includes(existing.status)) {
+      throw new Error("Completed or cancelled requests cannot be modified.");
+    }
+
+    const now = new Date().toISOString();
+    const nextStatus: BookingStatus =
+      input.action === "cancel" ? "Cancelled" : "Reschedule Requested";
+
+    await pgTransaction(async (client) => {
+      if (input.action === "cancel") {
+        await client.query(
+          `UPDATE service_requests SET status = 'Cancelled', cancellation_reason = $1, updated_at = $2 WHERE id = $3`,
+          [input.reason, now, requestId]
+        );
+      } else {
+        await client.query(
+          `UPDATE service_requests SET
+            status = 'Reschedule Requested',
+            reschedule_requested_date = $1,
+            reschedule_requested_slot = $2,
+            reschedule_reason = $3,
+            updated_at = $4
+           WHERE id = $5`,
+          [
+            input.preferredDate || null,
+            input.timeSlot || null,
+            input.action === "skip"
+              ? `[SKIP REQUEST] ${input.reason}`
+              : input.reason,
+            now,
+            requestId,
+          ]
+        );
+      }
+
+      await client.query(
+        `INSERT INTO service_history (
+          id, service_request_id, user_id, vehicle_id, action, previous_status, new_status, notes, performed_by, created_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          crypto.randomUUID(),
+          requestId,
+          userId,
+          existing.vehicle_id,
+          input.action === "cancel"
+            ? "Customer Cancelled"
+            : input.action === "skip"
+            ? "Skip Requested"
+            : "Reschedule Requested",
+          existing.status,
+          nextStatus,
+          input.reason,
+          userId,
+          now,
+        ]
+      );
+    });
+
+    const updated = await pgQueryOne<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.id = $1`,
+      [requestId]
+    );
+    if (!updated) throw new Error("Failed to load updated booking.");
+    return updated;
+  }
+
   const db = getSqliteDb();
   const existing = db
     .prepare("SELECT * FROM service_requests WHERE id = ? AND user_id = ?")
@@ -792,6 +1102,7 @@ export async function applyCustomerBookingAction(
     .get(requestId) as Record<string, unknown>;
   return hydrateSqliteRequest(db, updated);
 }
+
 export async function getAllServiceRequestsAdmin(filters?: {
   status?: string;
   planId?: string;
@@ -837,6 +1148,31 @@ export async function getAllServiceRequestsAdmin(filters?: {
       );
     }
     return results;
+  }
+
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} ORDER BY sr.created_at DESC`
+    );
+    let hydrated = res.rows;
+    if (filters?.status && filters.status !== "ALL") {
+      hydrated = hydrated.filter((r) => r.status === filters.status);
+    }
+    if (filters?.planId && filters.planId !== "ALL") {
+      hydrated = hydrated.filter((r) => r.plan_id === filters.planId);
+    }
+    if (filters?.date) {
+      hydrated = hydrated.filter((r) => r.preferred_date === filters.date);
+    }
+    if (filters?.city) {
+      const c = filters.city.toLowerCase();
+      hydrated = hydrated.filter(
+        (r) =>
+          r.address?.city.toLowerCase().includes(c) ||
+          r.address?.area_locality.toLowerCase().includes(c)
+      );
+    }
+    return hydrated;
   }
 
   const db = getSqliteDb();
@@ -986,6 +1322,138 @@ export async function updateServiceRequestAdmin(
     return updated as ServiceRequest;
   }
 
+  if (isPostgresConfigured()) {
+    const existing = await pgQueryOne<Record<string, unknown>>(
+      "SELECT * FROM service_requests WHERE id = $1 LIMIT 1",
+      [requestId]
+    );
+    if (!existing) throw new Error("Service request not found.");
+
+    const now = new Date().toISOString();
+    const nextStatus =
+      input.status ??
+      (input.staffId && existing.status === "Pending"
+        ? "Assigned"
+        : (existing.status as BookingStatus));
+
+    await pgTransaction(async (client) => {
+      await client.query(
+        `UPDATE service_requests SET
+          status = $1, preferred_date = $2, time_slot = $3,
+          cancellation_reason = $4, admin_notes = $5, payment_status = $6, updated_at = $7
+         WHERE id = $8`,
+        [
+          nextStatus,
+          input.preferredDate ?? String(existing.preferred_date),
+          input.timeSlot ?? String(existing.time_slot),
+          input.cancellationReason !== undefined
+            ? input.cancellationReason
+            : existing.cancellation_reason,
+          input.adminNotes !== undefined ? input.adminNotes : existing.admin_notes,
+          input.paymentStatus ?? String(existing.payment_status),
+          now,
+          requestId,
+        ]
+      );
+
+      if (input.staffId) {
+        await client.query(
+          `UPDATE service_assignments SET status = 'reassigned' WHERE service_request_id = $1`,
+          [requestId]
+        );
+        await client.query(
+          `INSERT INTO service_assignments (id, service_request_id, staff_id, assigned_by, assigned_at, status)
+           VALUES ($1, $2, $3, $4, $5, 'assigned')`,
+          [crypto.randomUUID(), requestId, input.staffId, adminId, now]
+        );
+      }
+
+      if (input.paymentStatus === "paid") {
+        const amount =
+          input.recordPaymentAmount ?? Number(existing.quoted_amount);
+        await client.query(
+          `INSERT INTO payments (
+            id, user_id, subscription_id, service_request_id, amount, currency,
+            provider, provider_reference, status, recorded_by, paid_at, created_at
+          ) VALUES ($1, $2, $3, $4, $5, 'INR', 'manual_verified', $6, 'paid', $7, $8, $8)`,
+          [
+            crypto.randomUUID(),
+            String(existing.user_id),
+            existing.subscription_id ? String(existing.subscription_id) : null,
+            requestId,
+            amount,
+            input.paymentReference || null,
+            adminId,
+            now,
+          ]
+        );
+
+        if (existing.subscription_id) {
+          const start = now.slice(0, 10);
+          const end = new Date(Date.now() + 30 * 86400000)
+            .toISOString()
+            .slice(0, 10);
+          await client.query(
+            `UPDATE customer_subscriptions SET status = 'active', start_date = $1, end_date = $2, next_billing_date = $2, updated_at = $3 WHERE id = $4`,
+            [start, end, now, String(existing.subscription_id)]
+          );
+        }
+      }
+
+      await client.query(
+        `INSERT INTO service_history (
+          id, service_request_id, user_id, vehicle_id, staff_id, action, previous_status, new_status, notes, performed_by, created_at
+        ) VALUES ($1, $2, $3, $4, $5, 'Admin Updated Booking', $6, $7, $8, $9, $10)`,
+        [
+          crypto.randomUUID(),
+          requestId,
+          String(existing.user_id),
+          String(existing.vehicle_id),
+          input.staffId || null,
+          String(existing.status),
+          nextStatus,
+          input.adminNotes || input.cancellationReason || "Updated by admin",
+          adminId,
+          now,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO audit_logs (id, actor_id, actor_role, action, entity_type, entity_id, metadata, created_at)
+         VALUES ($1, $2, 'admin', 'update_service_request', 'service_request', $3, $4::jsonb, $5)`,
+        [
+          crypto.randomUUID(),
+          adminId,
+          requestId,
+          JSON.stringify({
+            previous_status: existing.status,
+            new_status: nextStatus,
+          }),
+          now,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO notifications (id, user_id, title, message, type, link, created_at)
+         VALUES ($1, $2, $3, $4, 'booking', '/dashboard', $5)`,
+        [
+          crypto.randomUUID(),
+          String(existing.user_id),
+          `Booking ${existing.booking_code} Updated`,
+          `Your request status is now ${nextStatus}.`,
+          now,
+        ]
+      );
+    });
+
+    const updated = await pgQueryOne<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.id = $1`,
+      [requestId]
+    );
+    if (!updated) throw new Error("Failed to load updated booking.");
+    return updated;
+  }
+
   const db = getSqliteDb();
   const existing = db
     .prepare("SELECT * FROM service_requests WHERE id = ?")
@@ -1107,6 +1575,7 @@ export async function updateServiceRequestAdmin(
     .get(requestId) as Record<string, unknown>;
   return hydrateSqliteRequest(db, updated);
 }
+
 export async function getStaffAssignedJobs(
   staffUserId: string
 ): Promise<{ staff: StaffMember | null; jobs: ServiceRequest[] }> {
@@ -1138,6 +1607,25 @@ export async function getStaffAssignedJobs(
       staff: staffRow as StaffMember,
       jobs: (reqs || []) as ServiceRequest[],
     };
+  }
+
+  if (isPostgresConfigured()) {
+    const staffRow = await pgQueryOne<StaffMember>(
+      "SELECT * FROM staff WHERE user_id = $1 LIMIT 1",
+      [staffUserId]
+    );
+    if (!staffRow) return { staff: null, jobs: [] };
+
+    const res = await pgQuery<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT}
+       WHERE sr.id IN (
+         SELECT service_request_id FROM service_assignments
+         WHERE staff_id = $1 AND status != 'reassigned'
+       )
+       ORDER BY sr.preferred_date ASC`,
+      [staffRow.id]
+    );
+    return { staff: staffRow, jobs: res.rows };
   }
 
   const db = getSqliteDb();
@@ -1224,6 +1712,78 @@ export async function updateAssignedJobStatusByStaff(
     return updated as ServiceRequest;
   }
 
+  if (isPostgresConfigured()) {
+    const staffRow = await pgQueryOne<{ id: string }>(
+      "SELECT id FROM staff WHERE user_id = $1 LIMIT 1",
+      [staffUserId]
+    );
+    if (!staffRow) throw new Error("Staff profile not found.");
+
+    const assignment = await pgQueryOne<{ id: string }>(
+      `SELECT id FROM service_assignments WHERE service_request_id = $1 AND staff_id = $2 AND status != 'reassigned' LIMIT 1`,
+      [requestId, staffRow.id]
+    );
+    if (!assignment) throw new Error("This job is not assigned to you.");
+
+    const existing = await pgQueryOne<Record<string, unknown>>(
+      "SELECT * FROM service_requests WHERE id = $1 LIMIT 1",
+      [requestId]
+    );
+    if (!existing) throw new Error("Job not found.");
+    const now = new Date().toISOString();
+
+    await pgTransaction(async (client) => {
+      await client.query(
+        "UPDATE service_requests SET status = $1, updated_at = $2 WHERE id = $3",
+        [nextStatus, now, requestId]
+      );
+      await client.query(
+        "UPDATE service_assignments SET status = $1, notes = $2 WHERE id = $3",
+        [
+          nextStatus === "Completed" ? "completed" : "in_progress",
+          notes || null,
+          assignment.id,
+        ]
+      );
+      await client.query(
+        `INSERT INTO service_history (
+          id, service_request_id, user_id, vehicle_id, staff_id, action, previous_status, new_status, notes, performed_by, created_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          crypto.randomUUID(),
+          requestId,
+          String(existing.user_id),
+          String(existing.vehicle_id),
+          staffRow.id,
+          `Staff Marked ${nextStatus}`,
+          String(existing.status),
+          nextStatus,
+          notes || null,
+          staffUserId,
+          now,
+        ]
+      );
+      await client.query(
+        `INSERT INTO notifications (id, user_id, title, message, type, link, created_at)
+         VALUES ($1, $2, $3, $4, 'booking', '/dashboard', $5)`,
+        [
+          crypto.randomUUID(),
+          String(existing.user_id),
+          `Service ${nextStatus}`,
+          `Your doorstep cleaning (${existing.booking_code}) is now ${nextStatus}.`,
+          now,
+        ]
+      );
+    });
+
+    const updated = await pgQueryOne<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.id = $1`,
+      [requestId]
+    );
+    if (!updated) throw new Error("Failed to load updated job.");
+    return updated;
+  }
+
   const db = getSqliteDb();
   const staffRow = db
     .prepare("SELECT * FROM staff WHERE user_id = ?")
@@ -1291,27 +1851,6 @@ export async function updateAssignedJobStatusByStaff(
   return hydrateSqliteRequest(db, updated);
 }
 
-function assertLockedSlotsUnchanged(
-  existingSlots: ScheduledSlot[],
-  requestedSlots: ScheduledSlot[]
-) {
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const existingLocked = existingSlots.filter((s) => s.date <= todayIso);
-  const requestedLocked = requestedSlots.filter((s) => s.date <= todayIso);
-
-  const existingMap = new Map(existingLocked.map((s) => [s.date, s.timeSlot]));
-  const requestedMap = new Map(requestedLocked.map((s) => [s.date, s.timeSlot]));
-
-  if (existingMap.size !== requestedMap.size) {
-    throw new Error("You cannot add, remove, or modify today's or past slots.");
-  }
-  for (const [date, timeSlot] of existingMap.entries()) {
-    if (requestedMap.get(date) !== timeSlot) {
-      throw new Error("You cannot add, remove, or modify today's or past slots.");
-    }
-  }
-}
-
 export async function updateServiceBookingSlots(
   userId: string,
   requestId: string,
@@ -1377,6 +1916,79 @@ export async function updateServiceBookingSlots(
         ? updated.service_assignments[0] ?? null
         : null,
     } as ServiceRequest;
+  }
+
+  if (isPostgresConfigured()) {
+    await ensurePgScheduledSlots();
+    const now = new Date().toISOString();
+    await pgTransaction(async (client) => {
+      const existingRes = await client.query<Record<string, unknown>>(
+        "SELECT * FROM service_requests WHERE id = $1 AND user_id = $2 LIMIT 1",
+        [requestId, userId]
+      );
+      const existing = existingRes.rows[0];
+      if (!existing) throw new Error("Service request not found.");
+      if (["Completed", "Cancelled"].includes(String(existing.status))) {
+        throw new Error("Completed or cancelled requests cannot be modified.");
+      }
+
+      assertLockedSlotsUnchanged(extractSlotsFromRow(existing), sortedSlots);
+
+      const takenRes = await client.query<Record<string, unknown>>(
+        `SELECT preferred_date, time_slot, scheduled_slots
+         FROM service_requests
+         WHERE status != 'Cancelled' AND id != $1`,
+        [requestId]
+      );
+      const takenSet = new Set<string>();
+      for (const row of takenRes.rows) {
+        for (const slot of extractSlotsFromRow(row)) {
+          takenSet.add(`${slot.date}|${slot.timeSlot}`);
+        }
+      }
+      assertNoSlotConflicts(takenSet, sortedSlots);
+
+      await client.query(
+        `UPDATE service_requests
+         SET preferred_date = $1, time_slot = $2, scheduled_slots = $3::jsonb, updated_at = $4
+         WHERE id = $5 AND user_id = $6`,
+        [primaryDate, primarySlot, JSON.stringify(sortedSlots), now, requestId, userId]
+      );
+
+      await client.query(
+        `INSERT INTO service_history (
+          id, service_request_id, user_id, vehicle_id, action, previous_status, new_status, notes, performed_by, created_at
+        ) VALUES ($1, $2, $3, $4, 'Schedule Slots Updated', $5, $5, $6, $3, $7)`,
+        [
+          crypto.randomUUID(),
+          requestId,
+          userId,
+          String(existing.vehicle_id),
+          String(existing.status),
+          `Customer updated ${sortedSlots.length} monthly schedule slots (starting ${primaryDate}).`,
+          now,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO notifications (id, user_id, title, message, type, link, created_at)
+         VALUES ($1, $2, $3, $4, 'booking', '/dashboard', $5)`,
+        [
+          crypto.randomUUID(),
+          userId,
+          `Slots Updated (${existing.booking_code})`,
+          `Your ${sortedSlots.length} scheduled slots have been updated. First visit: ${primaryDate}.`,
+          now,
+        ]
+      );
+    });
+
+    const updated = await pgQueryOne<ServiceRequest>(
+      `${PG_HYDRATED_REQUEST_SELECT} WHERE sr.id = $1 LIMIT 1`,
+      [requestId]
+    );
+    if (!updated) throw new Error("Service request not found.");
+    return updated;
   }
 
   const db = getSqliteDb();

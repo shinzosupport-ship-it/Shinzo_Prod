@@ -38,6 +38,77 @@ function hashPassword(pwd) {
 }
 
 async function run() {
+  const databaseUrl = process.env.DATABASE_URL;
+  const dbMode = process.env.SHINZO_DB_MODE ?? "auto";
+
+  if (databaseUrl && dbMode !== "sqlite" && dbMode !== "supabase") {
+    const { Pool } = await import("pg");
+    const isUnixSocket = databaseUrl.includes("/cloudsql/");
+    const useSsl =
+      !isUnixSocket &&
+      (process.env.PGSSLMODE === "require" ||
+        databaseUrl.includes("sslmode=require"));
+    const pool = new Pool({
+      connectionString: databaseUrl,
+      ...(useSsl
+        ? {
+            ssl: {
+              rejectUnauthorized:
+                process.env.PGSSL_REJECT_UNAUTHORIZED !== "false",
+            },
+          }
+        : {}),
+    });
+
+    try {
+      const existingRes = await pool.query(
+        "SELECT id FROM profiles WHERE email = $1 LIMIT 1",
+        [email]
+      );
+      const roleRes = await pool.query(
+        "SELECT id FROM roles WHERE name = $1 LIMIT 1",
+        [roleArg]
+      );
+      const roleId = roleRes.rows[0]?.id ?? null;
+      const existing = existingRes.rows[0];
+      const userId = existing ? existing.id : crypto.randomUUID();
+
+      if (existing) {
+        await pool.query(
+          "UPDATE profiles SET role = $1, role_id = $2, full_name = $3, is_active = TRUE, updated_at = NOW() WHERE id = $4",
+          [roleArg, roleId, fullName, userId]
+        );
+      } else {
+        await pool.query(
+          "INSERT INTO profiles (id, role_id, role, full_name, email, phone, is_active) VALUES ($1, $2, $3, $4, $5, '9182361042', TRUE)",
+          [userId, roleId, roleArg, fullName, email]
+        );
+      }
+
+      const hash = hashPassword(password);
+      await pool.query(
+        `INSERT INTO password_hashes (user_id, password_hash)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = NOW()`,
+        [userId, hash]
+      );
+
+      if (roleArg === "staff") {
+        await pool.query(
+          `INSERT INTO staff (id, user_id, full_name, email, phone, service_area, vehicle_specialty, is_active)
+           VALUES ($1, $2, $3, $4, '9182361042', 'Bengaluru Central', 'both', TRUE)
+           ON CONFLICT (email) DO NOTHING`,
+          [crypto.randomUUID(), userId, fullName, email]
+        );
+      }
+
+      console.log(`PostgreSQL ${roleArg} account ready: ${email}`);
+      return;
+    } finally {
+      await pool.end();
+    }
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

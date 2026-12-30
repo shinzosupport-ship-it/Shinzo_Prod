@@ -2,7 +2,8 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { cookies, headers } from "next/headers";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isPostgresConfigured, isSupabaseConfigured } from "@/lib/env";
+import { pgQuery, pgQueryOne } from "@/lib/db/postgres";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import type { Profile, UserRole } from "@/types";
@@ -158,6 +159,25 @@ export async function getSessionUser(): Promise<Profile | null> {
   if (!token) return null;
   const payload = verifyToken(token);
   if (!payload) return null;
+
+  if (isPostgresConfigured()) {
+    const row = await pgQueryOne<Profile>(
+      "SELECT * FROM profiles WHERE id = $1 LIMIT 1",
+      [payload.sub]
+    );
+    if (!row || !row.is_active) return null;
+    if (isAlwaysAdminEmail(row.email) && row.role !== "admin") {
+      const adminRole = await pgQueryOne<{ id: string }>(
+        "SELECT id FROM roles WHERE name = 'admin' LIMIT 1"
+      );
+      await pgQuery(
+        "UPDATE profiles SET role = 'admin', role_id = $1, updated_at = now() WHERE id = $2",
+        [adminRole?.id ?? null, row.id]
+      );
+      return { ...row, role: "admin", is_active: true };
+    }
+    return { ...row, is_active: Boolean(row.is_active) };
+  }
 
   const db = getSqliteDb();
   const row = db

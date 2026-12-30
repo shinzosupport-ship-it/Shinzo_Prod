@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isPostgresConfigured, isSupabaseConfigured } from "@/lib/env";
+import { pgQueryOne } from "@/lib/db/postgres";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Enquiry } from "@/types";
@@ -31,6 +32,27 @@ export async function createEnquiry(input: {
       .single();
     if (error) throw new Error(error.message);
     return data as Enquiry;
+  }
+
+  if (isPostgresConfigured()) {
+    const row = await pgQueryOne<Enquiry>(
+      `INSERT INTO enquiries (id, name, email, phone, vehicle_type, city, source, message, status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'new', $9, $9)
+       RETURNING *`,
+      [
+        crypto.randomUUID(),
+        input.name.trim(),
+        input.email ? input.email.trim().toLowerCase() : null,
+        input.phone.trim(),
+        input.vehicleType || null,
+        input.city || null,
+        input.source || "contact_form",
+        input.message.trim(),
+        new Date().toISOString(),
+      ]
+    );
+    if (!row) throw new Error("Failed to create enquiry.");
+    return row;
   }
 
   const db = getSqliteDb();
