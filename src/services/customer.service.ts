@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isPostgresConfigured, isSupabaseConfigured } from "@/lib/env";
+import { pgQuery, pgQueryOne, pgTransaction } from "@/lib/db/postgres";
 import { getSqliteDb } from "@/lib/db/sqlite";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -29,6 +30,15 @@ export async function updateCustomerProfile(
     return data as Profile;
   }
 
+  if (isPostgresConfigured()) {
+    const row = await pgQueryOne<Profile>(
+      `UPDATE profiles SET full_name = $1, phone = $2, updated_at = $3 WHERE id = $4 RETURNING *`,
+      [input.fullName.trim(), input.phone.trim(), new Date().toISOString(), userId]
+    );
+    if (!row) throw new Error("Profile not found.");
+    return { ...row, is_active: Boolean(row.is_active) };
+  }
+
   const db = getSqliteDb();
   const now = new Date().toISOString();
   db.prepare(
@@ -51,6 +61,14 @@ export async function getCustomerVehicles(userId: string): Promise<Vehicle[]> {
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data || []) as Vehicle[];
+  }
+
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<Vehicle>(
+      "SELECT * FROM vehicles WHERE user_id = $1 ORDER BY created_at DESC",
+      [userId]
+    );
+    return res.rows;
   }
 
   const db = getSqliteDb();
@@ -89,6 +107,28 @@ export async function createVehicle(
     return data as Vehicle;
   }
 
+  if (isPostgresConfigured()) {
+    const now = new Date().toISOString();
+    const row = await pgQueryOne<Vehicle>(
+      `INSERT INTO vehicles (id, user_id, vehicle_type, brand, model, registration_number, color, image_url, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+       RETURNING *`,
+      [
+        crypto.randomUUID(),
+        userId,
+        input.vehicleType,
+        input.brand.trim(),
+        input.model.trim(),
+        input.registrationNumber.trim().toUpperCase(),
+        input.color.trim(),
+        input.imageUrl || null,
+        now,
+      ]
+    );
+    if (!row) throw new Error("Failed to add vehicle.");
+    return row;
+  }
+
   const db = getSqliteDb();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
@@ -122,6 +162,23 @@ export async function deleteVehicle(userId: string, vehicleId: string) {
     return;
   }
 
+  if (isPostgresConfigured()) {
+    const inUse = await pgQueryOne<{ id: string }>(
+      "SELECT id FROM service_requests WHERE vehicle_id = $1 AND user_id = $2 LIMIT 1",
+      [vehicleId, userId]
+    );
+    if (inUse) {
+      throw new Error(
+        "Cannot delete a vehicle linked to existing service requests."
+      );
+    }
+    await pgQuery(
+      "DELETE FROM vehicles WHERE id = $1 AND user_id = $2",
+      [vehicleId, userId]
+    );
+    return;
+  }
+
   const db = getSqliteDb();
   const inUse = db
     .prepare(
@@ -152,6 +209,14 @@ export async function getCustomerAddresses(
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data || []) as CustomerAddress[];
+  }
+
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<CustomerAddress>(
+      "SELECT * FROM customer_addresses WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC",
+      [userId]
+    );
+    return res.rows;
   }
 
   const db = getSqliteDb();
@@ -205,6 +270,46 @@ export async function createAddress(
       .single();
     if (error) throw new Error(error.message);
     return data as CustomerAddress;
+  }
+
+  if (isPostgresConfigured()) {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    return pgTransaction(async (client) => {
+      const countRes = await client.query<{ c: string }>(
+        "SELECT COUNT(*)::text as c FROM customer_addresses WHERE user_id = $1",
+        [userId]
+      );
+      const shouldBeDefault = input.isDefault || Number(countRes.rows[0]?.c || 0) === 0;
+      if (shouldBeDefault) {
+        await client.query(
+          "UPDATE customer_addresses SET is_default = FALSE WHERE user_id = $1",
+          [userId]
+        );
+      }
+      const inserted = await client.query<CustomerAddress>(
+        `INSERT INTO customer_addresses (
+          id, user_id, label, full_address, apartment_building, area_locality,
+          city, pin_code, landmark, instructions, is_default, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
+        RETURNING *`,
+        [
+          id,
+          userId,
+          input.label,
+          input.fullAddress,
+          input.apartmentBuilding || null,
+          input.areaLocality,
+          input.city,
+          input.pinCode,
+          input.landmark || null,
+          input.instructions || null,
+          shouldBeDefault,
+          now,
+        ]
+      );
+      return inserted.rows[0];
+    });
   }
 
   const db = getSqliteDb();
@@ -264,6 +369,23 @@ export async function deleteAddress(userId: string, addressId: string) {
     return;
   }
 
+  if (isPostgresConfigured()) {
+    const inUse = await pgQueryOne<{ id: string }>(
+      "SELECT id FROM service_requests WHERE address_id = $1 AND user_id = $2 LIMIT 1",
+      [addressId, userId]
+    );
+    if (inUse) {
+      throw new Error(
+        "Cannot delete an address linked to existing service requests."
+      );
+    }
+    await pgQuery(
+      "DELETE FROM customer_addresses WHERE id = $1 AND user_id = $2",
+      [addressId, userId]
+    );
+    return;
+  }
+
   const db = getSqliteDb();
   const inUse = db
     .prepare(
@@ -292,6 +414,23 @@ export async function getCustomerSubscriptions(
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data || []) as CustomerSubscription[];
+  }
+
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<Record<string, unknown>>(
+      `SELECT cs.*,
+              to_jsonb(sp.*) as plan,
+              to_jsonb(v.*) as vehicle,
+              to_jsonb(ca.*) as address
+       FROM customer_subscriptions cs
+       LEFT JOIN subscription_plans sp ON sp.id = cs.plan_id
+       LEFT JOIN vehicles v ON v.id = cs.vehicle_id
+       LEFT JOIN customer_addresses ca ON ca.id = cs.address_id
+       WHERE cs.user_id = $1
+       ORDER BY cs.created_at DESC`,
+      [userId]
+    );
+    return res.rows as unknown as CustomerSubscription[];
   }
 
   const db = getSqliteDb();
@@ -382,6 +521,14 @@ export async function getCustomerNotifications(
     return (data || []) as NotificationItem[];
   }
 
+  if (isPostgresConfigured()) {
+    const res = await pgQuery<NotificationItem>(
+      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 25",
+      [userId]
+    );
+    return res.rows;
+  }
+
   const db = getSqliteDb();
   const rows = db
     .prepare(
@@ -401,6 +548,14 @@ export async function markNotificationRead(userId: string, id: string) {
       .update({ is_read: true })
       .eq("id", id)
       .eq("user_id", userId);
+    return;
+  }
+
+  if (isPostgresConfigured()) {
+    await pgQuery(
+      "UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2",
+      [id, userId]
+    );
     return;
   }
 
