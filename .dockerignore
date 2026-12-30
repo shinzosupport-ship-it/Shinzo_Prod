@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+.DS_Store
+data
+public/uploads
+*.log
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
