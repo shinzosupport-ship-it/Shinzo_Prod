@@ -59,11 +59,10 @@ export const addressSchema = z.object({
 });
 
 export const TIME_SLOTS = [
-  "06:30 AM – 08:00 AM",
-  "08:00 AM – 09:30 AM",
-  "09:30 AM – 11:00 AM",
-  "04:00 PM – 05:30 PM",
-  "05:30 PM – 07:00 PM",
+  "06:00 AM – 06:30 AM",
+  "06:30 AM – 07:00 AM",
+  "07:00 AM – 07:30 AM",
+  "07:30 AM – 08:00 AM",
 ] as const;
 
 export const scheduledSlotSchema = z.object({
