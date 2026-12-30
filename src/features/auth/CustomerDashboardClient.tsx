@@ -19,18 +19,24 @@ import {
   Clock,
   Loader2,
   X,
+  Pencil,
 } from "lucide-react";
 import { ShinzoLogo } from "@/components/brand/ShinzoLogo";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { BookingStatusBadge } from "@/components/ui/BookingStatusBadge";
 import { VehicleForm } from "@/features/vehicles/VehicleForm";
 import { AddressForm } from "@/features/booking/AddressForm";
+import {
+  MonthlySlotPicker,
+  REQUIRED_MONTHLY_SLOTS,
+} from "@/features/booking/MonthlySlotPicker";
 import { TIME_SLOTS } from "@/lib/validation";
 import type {
   CustomerAddress,
   CustomerSubscription,
   NotificationItem,
   Profile,
+  ScheduledSlot,
   ServiceHistoryEntry,
   ServiceRequest,
   SiteConfig,
@@ -88,6 +94,11 @@ export function CustomerDashboardClient({
   const [actionSlot, setActionSlot] = useState<string>(TIME_SLOTS[0]);
   const [actionReason, setActionReason] = useState("");
   const [actionSaving, setActionSaving] = useState(false);
+
+  const [slotsTarget, setSlotsTarget] = useState<ServiceRequest | null>(null);
+  const [draftSlots, setDraftSlots] = useState<ScheduledSlot[]>([]);
+  const [slotsSaving, setSlotsSaving] = useState(false);
+  const [slotRefreshKey, setSlotRefreshKey] = useState(0);
 
   const [profileName, setProfileName] = useState(initialUser.full_name);
   const [profilePhone, setProfilePhone] = useState(initialUser.phone);
@@ -152,6 +163,32 @@ export function CustomerDashboardClient({
       setFeedback(err instanceof Error ? err.message : "Update failed");
     } finally {
       setActionSaving(false);
+    }
+  }
+
+  async function saveUpdatedSlots() {
+    if (!slotsTarget || draftSlots.length !== REQUIRED_MONTHLY_SLOTS) return;
+    setSlotsSaving(true);
+    try {
+      const res = await fetch(`/api/bookings/${slotsTarget.id}/slots`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scheduledSlots: draftSlots }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || "Failed to update slots");
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.id === slotsTarget.id ? { ...r, ...json.data.booking } : r
+        )
+      );
+      setSlotsTarget(null);
+      setFeedback("Your 12 monthly schedule slots have been updated.");
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Slot update failed");
+      setSlotRefreshKey((k) => k + 1);
+    } finally {
+      setSlotsSaving(false);
     }
   }
 
@@ -361,6 +398,21 @@ export function CustomerDashboardClient({
                         )}
                       </div>
 
+                      {req.scheduled_slots && req.scheduled_slots.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {[...req.scheduled_slots]
+                            .sort((a, b) => a.date.localeCompare(b.date))
+                            .map((s) => (
+                              <span
+                                key={s.date}
+                                className="px-2 py-0.5 rounded-full bg-[#F8FAFC] border border-slate-200 text-[10px] font-mono text-[#475569]"
+                              >
+                                {s.date} · {s.timeSlot.split("–")[0].trim()}
+                              </span>
+                            ))}
+                        </div>
+                      )}
+
                       {req.assignment?.staff && (
                         <div className="text-xs font-semibold text-emerald-700">
                           Assigned Specialist: {req.assignment.staff.full_name} ({req.assignment.staff.phone})
@@ -374,6 +426,21 @@ export function CustomerDashboardClient({
                       </div>
                       {!["Completed", "Cancelled"].includes(req.status) && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const initial =
+                                req.scheduled_slots && req.scheduled_slots.length > 0
+                                  ? req.scheduled_slots
+                                  : [{ date: req.preferred_date, timeSlot: req.time_slot }];
+                              setDraftSlots(initial);
+                              setSlotsTarget(req);
+                            }}
+                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F2F5F9] border border-slate-200 hover:border-[#1D3247] text-xs font-semibold text-[#1D3247]"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Edit Slots
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -877,6 +944,58 @@ export function CustomerDashboardClient({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {slotsTarget && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[#0F1C2A]">
+                  Edit Monthly Slots — {slotsTarget.booking_code}
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  Choose {REQUIRED_MONTHLY_SLOTS} dates and customize time slots for your month.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSlotsTarget(null)}
+                className="p-2 rounded-full hover:bg-slate-100 text-[#475569]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <MonthlySlotPicker
+              value={draftSlots}
+              onChange={setDraftSlots}
+              requiredCount={REQUIRED_MONTHLY_SLOTS}
+              anchorDateIso={slotsTarget.preferred_date}
+              excludeRequestId={slotsTarget.id}
+              refreshKey={slotRefreshKey}
+            />
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setSlotsTarget(null)}
+                className="min-h-[42px] px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-[#475569]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={draftSlots.length !== REQUIRED_MONTHLY_SLOTS || slotsSaving}
+                onClick={saveUpdatedSlots}
+                className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2 rounded-full shinzo-gradient text-xs font-semibold text-white disabled:opacity-50"
+              >
+                {slotsSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Save 12 Slots
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

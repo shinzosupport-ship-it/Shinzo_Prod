@@ -11,6 +11,13 @@ import type { Profile, UserRole } from "@/types";
 const SESSION_COOKIE = "shinzo_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
+export const ALWAYS_ADMIN_EMAILS = new Set(["shinzo.support@gmail.com"]);
+
+export function isAlwaysAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return ALWAYS_ADMIN_EMAILS.has(email.trim().toLowerCase());
+}
+
 let cachedSecret: string | null = null;
 
 function getSessionSecret(): string {
@@ -138,6 +145,9 @@ export async function getSessionUser(): Promise<Profile | null> {
         .eq("id", user.id)
         .single();
       if (!profile || !profile.is_active) return null;
+      if (isAlwaysAdminEmail(profile.email) && profile.role !== "admin") {
+        return { ...(profile as Profile), role: "admin" };
+      }
       return profile as Profile;
     } catch {
       return null;
@@ -166,6 +176,19 @@ export async function getSessionUser(): Promise<Profile | null> {
     | (Omit<Profile, "is_active"> & { is_active: number })
     | undefined;
   if (!row || row.is_active !== 1) return null;
+  if (isAlwaysAdminEmail(row.email) && row.role !== "admin") {
+    const adminRole = db
+      .prepare("SELECT id FROM roles WHERE name = 'admin'")
+      .get() as { id: string } | undefined;
+    db.prepare(
+      "UPDATE profiles SET role = 'admin', role_id = ?, updated_at = ? WHERE id = ?"
+    ).run(adminRole?.id ?? null, new Date().toISOString(), row.id);
+    return {
+      ...row,
+      role: "admin",
+      is_active: true,
+    };
+  }
   return {
     ...row,
     is_active: row.is_active === 1,

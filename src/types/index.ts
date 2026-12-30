@@ -169,6 +169,11 @@ export interface ServiceAssignment {
   staff?: StaffMember | null;
 }
 
+export interface ScheduledSlot {
+  date: string;
+  timeSlot: string;
+}
+
 export interface ServiceRequest {
   id: string;
   booking_code: string;
@@ -180,6 +185,7 @@ export interface ServiceRequest {
   service_type: ServiceType;
   preferred_date: string;
   time_slot: string;
+  scheduled_slots?: ScheduledSlot[];
   special_instructions: string | null;
   quoted_amount: number;
   payment_status: PaymentStatus;
