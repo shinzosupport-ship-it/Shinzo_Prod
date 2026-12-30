@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import { getRequestOrigin } from "@/lib/request-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function sanitizeNext(raw: string | null): string {
@@ -14,7 +15,7 @@ function sanitizeNext(raw: string | null): string {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const nextPath = sanitizeNext(url.searchParams.get("redirect"));
-  const origin = url.origin;
+  const origin = getRequestOrigin(req);
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
@@ -50,9 +51,7 @@ export async function GET(req: Request) {
     })
   ).toString("base64url");
 
-  const isHttps =
-    url.protocol === "https:" ||
-    req.headers.get("x-forwarded-proto") === "https";
+  const isHttps = origin.startsWith("https://");
 
   const cookieStore = await cookies();
   cookieStore.set("shinzo_google_state", statePayload, {
