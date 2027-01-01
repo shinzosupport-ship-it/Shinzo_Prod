@@ -1325,11 +1325,10 @@ export function AdminDashboardClient({
               </div>
             ) : (
               <div className="rounded-3xl bg-white border border-slate-200 shadow-xs overflow-x-auto">
-                <table className="w-full min-w-[980px] text-left text-xs sm:text-sm">
+                <table className="w-full min-w-[940px] text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-[#64748B] font-mono text-xs uppercase bg-[#F8FAFC]">
                       <th className="p-4">Customer Name</th>
-                      <th className="p-4">Address</th>
                       <th className="p-4">Email & Mobile</th>
                       <th className="p-4">Vehicles</th>
                       <th className="p-4">Addresses</th>
@@ -1348,6 +1347,15 @@ export function AdminDashboardClient({
                           <div className="text-[11px] font-mono text-[#64748B]">
                             Joined {c.created_at.slice(0, 10)}
                           </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="text-[#0F1C2A]">{c.email}</div>
+                          <div className="text-xs font-mono text-[#64748B]">
+                            {c.phone || "—"}
+                          </div>
+                        </td>
+                        <td className="p-4 font-mono font-semibold text-[#1D3247]">
+                          {c.vehicles.length}
                         </td>
                         <td className="p-4 text-xs text-[#475569] min-w-[220px] max-w-[300px]">
                           {(() => {
@@ -1380,18 +1388,6 @@ export function AdminDashboardClient({
                               </div>
                             );
                           })()}
-                        </td>
-                        <td className="p-4">
-                          <div className="text-[#0F1C2A]">{c.email}</div>
-                          <div className="text-xs font-mono text-[#64748B]">
-                            {c.phone || "—"}
-                          </div>
-                        </td>
-                        <td className="p-4 font-mono font-semibold text-[#1D3247]">
-                          {c.vehicles.length}
-                        </td>
-                        <td className="p-4 font-mono font-semibold text-[#1D3247]">
-                          {c.addresses.length}
                         </td>
                         <td className="p-4 font-mono font-semibold text-[#1D3247]">
                           {c.requestCount}
