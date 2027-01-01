@@ -661,6 +661,7 @@ export function BookingWizard({
                     defaultType={
                       selectedPlan?.vehicle_category === "bike" ? "bike" : "car"
                     }
+                    defaultPhone={user.phone || ""}
                     onCreated={(v) => {
                       setVehicles((prev) => [v, ...prev]);
                       setSelectedVehicleId(v.id);

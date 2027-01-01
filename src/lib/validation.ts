@@ -43,6 +43,13 @@ export const vehicleSchema = z.object({
     .max(20)
     .transform((v) => v.toUpperCase()),
   color: z.string().trim().max(40).optional().default(""),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{10,16}$/, "Please enter a valid 10+ digit mobile number")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
   imageUrl: z.string().trim().optional().nullable(),
 });
 
