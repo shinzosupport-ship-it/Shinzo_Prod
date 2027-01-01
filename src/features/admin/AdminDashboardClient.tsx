@@ -1234,8 +1234,33 @@ export function AdminDashboardClient({
                                   {r.vehicle?.registration_number})
                                 </div>
                               </td>
-                              <td className="p-4 text-xs text-[#475569]">
-                                {r.address?.area_locality}, {r.address?.city}
+                              <td className="p-4 text-xs text-[#475569] min-w-[220px] max-w-[300px]">
+                                {r.address ? (
+                                  <div className="space-y-0.5 leading-snug">
+                                    <div className="font-medium text-[#0F1C2A]">
+                                      {r.address.apartment_building
+                                        ? `${r.address.apartment_building}, `
+                                        : ""}
+                                      {r.address.full_address}
+                                    </div>
+                                    <div>
+                                      {r.address.area_locality}, {r.address.city}
+                                      {r.address.pin_code ? ` – ${r.address.pin_code}` : ""}
+                                    </div>
+                                    {r.address.landmark && (
+                                      <div className="text-[11px] text-[#64748B]">
+                                        Landmark: {r.address.landmark}
+                                      </div>
+                                    )}
+                                    {r.address.instructions && (
+                                      <div className="text-[11px] text-[#64748B]">
+                                        Note: {r.address.instructions}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  "—"
+                                )}
                               </td>
                               <td className="p-4 text-xs">
                                 {r.assignment?.staff ? (
@@ -2141,8 +2166,24 @@ export function AdminDashboardClient({
               </div>
               <div>
                 <strong className="text-[#0F1C2A]">Address:</strong>{" "}
-                {editingRequest.address?.full_address},{" "}
-                {editingRequest.address?.area_locality}
+                {editingRequest.address ? (
+                  <>
+                    {editingRequest.address.apartment_building
+                      ? `${editingRequest.address.apartment_building}, `
+                      : ""}
+                    {editingRequest.address.full_address},{" "}
+                    {editingRequest.address.area_locality},{" "}
+                    {editingRequest.address.city}
+                    {editingRequest.address.pin_code
+                      ? ` – ${editingRequest.address.pin_code}`
+                      : ""}
+                    {editingRequest.address.landmark
+                      ? ` (Landmark: ${editingRequest.address.landmark})`
+                      : ""}
+                  </>
+                ) : (
+                  "—"
+                )}
               </div>
               {editingRequest.special_instructions && (
                 <div>
