@@ -85,9 +85,12 @@ export async function createVehicle(
     model: string;
     registrationNumber: string;
     color: string;
+    phone?: string | null;
     imageUrl?: string | null;
   }
 ): Promise<Vehicle> {
+  const normalizedPhone = input.phone?.trim() || "";
+
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
@@ -104,6 +107,12 @@ export async function createVehicle(
       .select()
       .single();
     if (error) throw new Error(error.message);
+    if (normalizedPhone) {
+      await supabase
+        .from("profiles")
+        .update({ phone: normalizedPhone })
+        .eq("id", userId);
+    }
     return data as Vehicle;
   }
 
@@ -126,6 +135,12 @@ export async function createVehicle(
       ]
     );
     if (!row) throw new Error("Failed to add vehicle.");
+    if (normalizedPhone) {
+      await pgQuery(
+        "UPDATE profiles SET phone = $1, updated_at = $2 WHERE id = $3",
+        [normalizedPhone, now, userId]
+      );
+    }
     return row;
   }
 
@@ -147,6 +162,11 @@ export async function createVehicle(
     now,
     now
   );
+  if (normalizedPhone) {
+    db.prepare(
+      "UPDATE profiles SET phone = ?, updated_at = ? WHERE id = ?"
+    ).run(normalizedPhone, now, userId);
+  }
   return db.prepare("SELECT * FROM vehicles WHERE id = ?").get(id) as Vehicle;
 }
 

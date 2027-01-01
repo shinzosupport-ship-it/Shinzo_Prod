@@ -579,6 +579,7 @@ export function CustomerDashboardClient({
             {showVehicleModal && (
               <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-xs">
                 <VehicleForm
+                  defaultPhone={user.phone || ""}
                   onCreated={(v) => {
                     setVehicles((p) => [v, ...p]);
                     setShowVehicleModal(false);

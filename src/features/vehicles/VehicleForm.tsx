@@ -6,10 +6,12 @@ import type { Vehicle } from "@/types";
 
 export function VehicleForm({
   defaultType = "car",
+  defaultPhone = "",
   onCreated,
   onCancel,
 }: {
   defaultType?: "car" | "bike";
+  defaultPhone?: string;
   onCreated: (v: Vehicle) => void;
   onCancel?: () => void;
 }) {
@@ -19,6 +21,7 @@ export function VehicleForm({
     model: "",
     registrationNumber: "",
     color: "",
+    phone: defaultPhone,
     imageUrl: "",
   });
   const [uploading, setUploading] = useState(false);
@@ -57,6 +60,7 @@ export function VehicleForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          phone: form.phone.trim() || null,
           imageUrl: form.imageUrl || null,
         }),
       });
@@ -159,17 +163,31 @@ export function VehicleForm({
         </div>
       </div>
 
-      <div>
-        <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-          Colour (Optional)
-        </label>
-        <input
-          type="text"
-          value={form.color}
-          onChange={(e) => setForm((p) => ({ ...p, color: e.target.value }))}
-          placeholder="Midnight Black"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+            Phone Number (Optional)
+          </label>
+          <input
+            type="tel"
+            value={form.phone}
+            onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+            placeholder="+91 98765 43210"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#1D3247] mb-1">
+            Colour (Optional)
+          </label>
+          <input
+            type="text"
+            value={form.color}
+            onChange={(e) => setForm((p) => ({ ...p, color: e.target.value }))}
+            placeholder="Midnight Black"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-base sm:text-sm text-[#0F1C2A] focus:outline-none focus:border-[#1D3247]"
+          />
+        </div>
       </div>
 
       <div>
