@@ -46,10 +46,7 @@ export const vehicleSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[0-9+\-\s]{10,16}$/, "Please enter a valid 10+ digit mobile number")
-    .optional()
-    .or(z.literal(""))
-    .nullable(),
+    .regex(/^[0-9+\-\s]{10,16}$/, "Please enter a valid 10+ digit mobile number"),
   imageUrl: z.string().trim().optional().nullable(),
 });
 
