@@ -60,7 +60,7 @@ export function VehicleForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          phone: form.phone.trim() || null,
+          phone: form.phone.trim(),
           imageUrl: form.imageUrl || null,
         }),
       });
@@ -166,9 +166,10 @@ export function VehicleForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-semibold text-[#1D3247] mb-1">
-            Phone Number (Optional)
+            Phone Number *
           </label>
           <input
+            required
             type="tel"
             value={form.phone}
             onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
